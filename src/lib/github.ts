@@ -15,9 +15,15 @@ export class FetchError extends Error {}
 
 /** Downloads a public repo as one zip (no GitHub API, so no token or rate limit to worry about). */
 export async function downloadRepo(r: RepoRef): Promise<Uint8Array> {
-  const ref = r.ref ? encodeURIComponent(r.ref).replace(/%2F/g, "/") : "HEAD";
-  const res = await fetch(`https://codeload.github.com/${r.owner}/${r.repo}/zip/${ref}`, { redirect: "follow", headers: { "user-agent": "RepoAtlas (iblox-repoatlas.vercel.app)" } });
-  if (res.status === 404) throw new FetchError("We couldn't find that repo. Check the link, and make sure the repo is public.");
+  const headers = { "user-agent": "RepoAtlas (iblox-repoatlas.vercel.app)" };
+  const refs = r.ref ? [encodeURIComponent(r.ref).replace(/%2F/g, "/")] : ["HEAD", "main", "master"];
+  let res: Response | null = null;
+  for (const ref of refs) {
+    // github.com/…/archive redirects to codeload with the right default branch
+    res = await fetch(`https://github.com/${r.owner}/${r.repo}/archive/${ref}.zip`, { redirect: "follow", headers });
+    if (res.status !== 404) break;
+  }
+  if (!res || res.status === 404) throw new FetchError("We couldn't find that repo. Check the link, and make sure the repo is public.");
   if (!res.ok || !res.body) throw new FetchError("GitHub didn't send the code. Try again in a moment.");
   const len = Number(res.headers.get("content-length") || 0);
   if (len > LIMITS.zipBytes) throw new FetchError("That repo is too big to map here (over 60 MB). Try a smaller one, or upload a zip of just the folder you care about.");
