@@ -11,14 +11,14 @@ import { buildView, isDense, layout, NODE_H, NODE_W, startPrefix, type VNode } f
 
 export interface AtlasMeta { id: string; title: string; repo: string | null; source: "github" | "upload"; created: string; views: number }
 
-const LANG_COLORS: Record<string, string> = { TypeScript: "#3b82f6", JavaScript: "#fbbf24", Python: "#34d399", Vue: "#4ade80", Svelte: "#fb923c", CSS: "#c084fc", HTML: "#f87171", Go: "#22d3ee" };
+const LANG_COLORS: Record<string, string> = { TypeScript: "#3b82f6", JavaScript: "#fbbf24", Python: "#34d399", Vue: "#4ade80", Svelte: "#fb923c", CSS: "#c084fc", HTML: "#f87171", Go: "#00b4f0" };
 
 // ---------- map boxes ----------
 type NodeData = VNode & { sub: string; state: "normal" | "hi" | "dim" | "sel"; vertical: boolean } & Record<string, unknown>;
 const Box = memo(function Box({ data }: NodeProps<Node<NodeData>>) {
   const d = data;
   const Icon = d.kind === "folder" ? Folder : d.kind === "outside" ? (d.file === undefined ? FolderOpen : FileCode2) : FileCode2;
-  const ring = d.state === "sel" ? "border-cyan shadow-[0_0_0_3px_rgba(34,211,238,.18),0_14px_30px_-10px_rgba(34,211,238,.5)]"
+  const ring = d.state === "sel" ? "border-cyan shadow-[0_0_0_3px_rgba(0,180,240,.18),0_14px_30px_-10px_rgba(0,180,240,.5)]"
     : d.tone === "dead" ? "border-coral/60" : d.tone === "loop" ? "border-amber/60" : d.tone === "core" ? "border-cyan/45" : d.state === "hi" ? "border-cyan/60" : "border-line";
   const bg = d.kind === "outside" ? "bg-[#0e141c] border-dashed" : "bg-slate";
   return (
@@ -73,7 +73,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
   const maxW = Math.max(1, ...view.edges.map((e) => e.weight));
   const edges: Edge[] = useMemo(() => view.edges.map((e) => {
     const hot = selKey && (e.source === selKey || e.target === selKey);
-    const color = hot ? "#22d3ee" : selKey ? "#1e2836" : "#3a4b63";
+    const color = hot ? "#00b4f0" : selKey ? "#13222d" : "#2b4558";
     return {
       id: e.id, source: e.source, target: e.target, animated: !!hot, hidden: dense && !hot,
       style: { stroke: color, strokeWidth: hot ? 2.4 : 1.1 + (2.4 * Math.log1p(e.weight)) / Math.log1p(maxW) },

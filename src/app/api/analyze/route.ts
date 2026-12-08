@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     const graph = analyze(files, truncated);
     if (!graph.files.length) {
       const langs = Object.entries(graph.languages).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 2).join(" and ");
-      return NextResponse.json({ error: langs ? `This repo is mostly ${langs}. RepoAtlas maps JavaScript, TypeScript and Python for now.` : "We didn't find any JavaScript, TypeScript or Python files in this repo." }, { status: 422 });
+      return NextResponse.json({ error: langs ? `This repo is mostly ${langs}. Untangle maps JavaScript, TypeScript and Python for now.` : "We didn't find any JavaScript, TypeScript or Python files in this repo." }, { status: 422 });
     }
     const id = await saveMap({ source: "github", repo: r.ref ? null : key, title: r.ref ? `${key} @ ${r.ref}`.slice(0, 120) : key, stats: statsOf(graph), graph });
     return NextResponse.json({ id });

@@ -8,7 +8,7 @@ export interface MapRow { id: string; source: "github" | "upload"; repo: string 
 export type MapSummary = Omit<MapRow, "graph">;
 
 /** Offline mode for screenshots: maps live as JSON files in MOCK_DIR. */
-const MOCK = process.env.REPOATLAS_MOCK_DIR;
+const MOCK = process.env.UNTANGLE_MOCK_DIR;
 const client = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, { auth: { persistSession: false } });
 
 function mockAll(): MapRow[] {

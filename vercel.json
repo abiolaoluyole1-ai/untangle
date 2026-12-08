@@ -1,1 +1,1 @@
-{"fluid":true,"regions":["dub1"]}
+{"fluid":true,"regions":["dub1"],"crons":[{"path":"/api/ping","schedule":"17 6 * * *"}]}

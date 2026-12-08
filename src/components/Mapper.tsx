@@ -72,7 +72,7 @@ export default function Mapper({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="w-full">
-      <form onSubmit={(e) => { e.preventDefault(); mapRepo(url); }} className="flex items-center gap-2 bg-panel border border-line rounded-2xl p-2 shadow-[0_20px_50px_-18px_rgba(0,0,0,.9),0_0_0_1px_rgba(34,211,238,.06)] focus-within:border-cyan/60">
+      <form onSubmit={(e) => { e.preventDefault(); mapRepo(url); }} className="flex items-center gap-2 bg-panel border border-line rounded-2xl p-2 shadow-[0_20px_50px_-18px_rgba(0,0,0,.9),0_0_0_1px_rgba(0,180,240,.06)] focus-within:border-cyan/60">
         <span className="hidden sm:inline pl-3 font-mono text-sm text-muted">github.com/</span>
         <label htmlFor="repo" className="sr-only">GitHub repo link</label>
         <input id="repo" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="owner/repo" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url"
@@ -109,7 +109,7 @@ export default function Mapper({ compact = false }: { compact?: boolean }) {
       )}
 
       {dragging && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[#05070a]/85 backdrop-blur-sm pointer-events-none">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-[#05080b]/85 backdrop-blur-sm pointer-events-none">
           <div className="card-hi px-10 py-12 text-center border-dashed !border-cyan/60">
             <FileArchive size={40} className="mx-auto text-cyan" />
             <p className="mt-4 font-display text-2xl font-bold">Drop your .zip to map it</p>

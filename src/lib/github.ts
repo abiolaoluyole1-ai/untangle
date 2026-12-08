@@ -15,7 +15,7 @@ export class FetchError extends Error {}
 
 /** Downloads a public repo as one zip (no GitHub API, so no token or rate limit to worry about). */
 export async function downloadRepo(r: RepoRef): Promise<Uint8Array> {
-  const headers = { "user-agent": "RepoAtlas (iblox-repoatlas.vercel.app)" };
+  const headers = { "user-agent": "Untangle (iblox-untangle.vercel.app)" };
   const refs = r.ref ? [encodeURIComponent(r.ref).replace(/%2F/g, "/")] : ["HEAD", "main", "master"];
   let res: Response | null = null;
   for (const ref of refs) {

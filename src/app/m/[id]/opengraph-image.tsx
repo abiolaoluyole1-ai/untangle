@@ -6,7 +6,7 @@ import { Backdrop, Brand, C, OG_SIZE, ogFonts } from "@/lib/og";
 export const runtime = "nodejs";
 export const size = OG_SIZE;
 export const contentType = "image/png";
-export const alt = "Code map on RepoAtlas";
+export const alt = "Code map on Untangle";
 
 const LANG: Record<string, string> = { TypeScript: "#3b82f6", JavaScript: "#fbbf24", Python: "#34d399", Vue: "#4ade80", Svelte: "#fb923c", CSS: "#c084fc", HTML: "#f87171" };
 
@@ -24,7 +24,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
         <div style={{ display: "flex", flexDirection: "column", width: "100%", padding: "52px 64px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Brand size={46} />
-            <div style={{ display: "flex", padding: "8px 16px", borderRadius: 999, border: "1.5px solid rgba(34,211,238,0.4)", background: "rgba(34,211,238,0.08)", color: C.cyan, fontSize: 20 }}>Code map</div>
+            <div style={{ display: "flex", padding: "8px 16px", borderRadius: 999, border: "1.5px solid rgba(0,180,240,0.4)", background: "rgba(0,180,240,0.08)", color: C.cyan, fontSize: 20 }}>Code map</div>
           </div>
           <div style={{ display: "flex", marginTop: 50, fontFamily: "Display", fontSize: big, letterSpacing: -2, lineHeight: 1.05 }}>{title}</div>
           {s?.top && <div style={{ display: "flex", marginTop: 14, fontSize: 24, color: C.soft }}>Core file:&nbsp;<span style={{ color: C.cyan }}>{s.top.length > 48 ? "…" + s.top.slice(-47) : s.top}</span></div>}

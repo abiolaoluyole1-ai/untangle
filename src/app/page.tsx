@@ -29,18 +29,18 @@ function HeroMap() {
       <svg viewBox="0 0 560 420" className="w-full h-auto" role="img" aria-label="Example map: utils.js is used by most folders, old-router.js is not used anywhere">
         <defs>
           <filter id="sh" x="-20%" y="-30%" width="140%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#000" floodOpacity=".7" /></filter>
-          <filter id="gl" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="0" stdDeviation="7" floodColor="#22d3ee" floodOpacity=".45" /></filter>
+          <filter id="gl" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="0" stdDeviation="7" floodColor="#00b4f0" floodOpacity=".45" /></filter>
         </defs>
-        {links.map(([a, b, hot]) => <path key={a + b} d={curve(at(a), at(b))} fill="none" stroke={hot ? "#22d3ee" : "#33435a"} strokeWidth={hot ? 2.2 : 1.6} opacity={hot ? 0.9 : 1} />)}
+        {links.map(([a, b, hot]) => <path key={a + b} d={curve(at(a), at(b))} fill="none" stroke={hot ? "#00b4f0" : "#2b4558"} strokeWidth={hot ? 2.2 : 1.6} opacity={hot ? 0.9 : 1} />)}
         {nodes.map((n) => {
-          const stroke = n.tone === "sel" ? "#22d3ee" : n.tone === "dead" ? "rgba(251,113,133,.7)" : n.tone === "loop" ? "rgba(251,191,36,.7)" : "#2a3748";
-          const dot = n.tone === "sel" ? "#22d3ee" : n.tone === "dead" ? "#fb7185" : n.tone === "loop" ? "#fbbf24" : null;
+          const stroke = n.tone === "sel" ? "#00b4f0" : n.tone === "dead" ? "rgba(251,113,133,.7)" : n.tone === "loop" ? "rgba(251,191,36,.7)" : "#22394a";
+          const dot = n.tone === "sel" ? "#00b4f0" : n.tone === "dead" ? "#fb7185" : n.tone === "loop" ? "#fbbf24" : null;
           return (
             <g key={n.id} filter={n.tone === "sel" ? "url(#gl)" : "url(#sh)"}>
-              <rect x={n.x} y={n.y} width={W} height={H} rx="11" fill="#151c26" stroke={stroke} strokeWidth={n.tone === "sel" ? 1.8 : 1.2} />
+              <rect x={n.x} y={n.y} width={W} height={H} rx="11" fill="#0e1a24" stroke={stroke} strokeWidth={n.tone === "sel" ? 1.8 : 1.2} />
               {dot && <circle cx={n.x + 15} cy={n.y + 19} r="3.5" fill={dot} />}
-              <text x={n.x + (dot ? 25 : 13)} y={n.y + 23} fill="#eef3f8" fontSize="13" fontWeight="600" fontFamily="JetBrains Mono Variable, monospace">{n.title}</text>
-              <text x={n.x + 13} y={n.y + 41} fill="#8494a8" fontSize="11.5" fontFamily="Inter Variable, sans-serif">{n.sub}</text>
+              <text x={n.x + (dot ? 25 : 13)} y={n.y + 23} fill="#ffffff" fontSize="13" fontWeight="600" fontFamily="JetBrains Mono Variable, monospace">{n.title}</text>
+              <text x={n.x + 13} y={n.y + 41} fill="#7f93a6" fontSize="11.5" fontFamily="Inter Variable, sans-serif">{n.sub}</text>
             </g>
           );
         })}
@@ -58,7 +58,7 @@ const FEATURES = [
 
 const STEPS = [
   { Icon: GitBranch, title: "Paste a link or drop a zip", body: "Any public GitHub repo, or a zip of your own project. Zips are read in your browser and never uploaded." },
-  { Icon: Network, title: "We trace every import", body: "RepoAtlas reads each JavaScript, TypeScript and Python file and follows its import lines, including path aliases and monorepo packages." },
+  { Icon: Network, title: "We trace every import", body: "Untangle reads each JavaScript, TypeScript and Python file and follows its import lines, including path aliases and monorepo packages." },
   { Icon: Link2, title: "Explore and share", body: "Zoom through folders, tap any file to see what it uses and what uses it, then send the link to your team." },
 ];
 
@@ -72,7 +72,7 @@ export default async function Home() {
           <div className="rise">
             <span className="inline-flex items-center gap-2 font-mono text-[13px] text-cyan border border-cyan/35 bg-cyan/[.08] rounded-full px-3 py-1.5"><span className="w-1.5 h-1.5 rounded-full bg-cyan" />Free · no sign-up · no AI guesswork</span>
             <h1 className="h-display text-[2.7rem] sm:text-6xl lg:text-[4.3rem] mt-6">See how any codebase <span className="grad">fits together.</span></h1>
-            <p className="mt-5 text-lg lg:text-xl text-soft leading-relaxed max-w-xl">Paste a GitHub link or drop a zip. RepoAtlas maps every file and import in seconds, then shows the files everything depends on, dead code and circular imports.</p>
+            <p className="mt-5 text-lg lg:text-xl text-soft leading-relaxed max-w-xl">Paste a GitHub link or drop a zip. Untangle maps every file and import in seconds, then shows the files everything depends on, dead code and circular imports.</p>
             <div className="mt-8 max-w-xl"><Mapper /></div>
           </div>
           <div className="rise [animation-delay:.1s]"><HeroMap /></div>
@@ -133,7 +133,7 @@ export default async function Home() {
       </section>
 
       <section className="mx-auto max-w-7xl px-5 lg:px-8 pt-24">
-        <div className="card-hi relative overflow-hidden p-8 sm:p-12" style={{ background: "linear-gradient(135deg,#0c1117 0%,#0b2530 55%,#0e3a4a 100%)" }}>
+        <div className="card-hi relative overflow-hidden p-8 sm:p-12" style={{ background: "linear-gradient(135deg,#05080b 0%,#0e1a24 50%,#00506b 100%)" }}>
           <div className="glow w-[600px] h-[400px] -right-40 -top-40" />
           <h2 className="relative h-display text-3xl sm:text-5xl max-w-xl">Joining a new codebase on Monday?</h2>
           <p className="relative mt-3 text-soft max-w-xl">Map it first. Five minutes with the map saves a day of clicking through folders.</p>
