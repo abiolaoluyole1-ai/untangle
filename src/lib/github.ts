@@ -102,7 +102,8 @@ async function zipUrl(src: Source): Promise<string[]> {
     let ref = src.ref;
     if (!ref) { const p = await getJson(`https://gitlab.com/api/v4/projects/${encodeURIComponent(src.path)}`); ref = (p?.default_branch as string) || null; }
     if (!ref) throw new FetchError("We couldn't find that GitLab project. Make sure it's public.");
-    return [`https://gitlab.com/${src.path}/-/archive/${encodeURIComponent(ref)}/${name}-${encodeURIComponent(ref)}.zip`];
+    // the API archive works for public projects without a login; the web link is a fallback
+    return [`https://gitlab.com/api/v4/projects/${encodeURIComponent(src.path)}/repository/archive.zip?sha=${encodeURIComponent(ref)}`, `https://gitlab.com/${src.path}/-/archive/${encodeURIComponent(ref)}/${name}-${encodeURIComponent(ref)}.zip`];
   }
   let ref = src.ref;
   if (!ref) { const p = await getJson(`https://api.bitbucket.org/2.0/repositories/${src.path}`); ref = ((p?.mainbranch as { name?: string })?.name) || null; }
@@ -116,7 +117,8 @@ export async function downloadRepo(src: Source): Promise<Uint8Array> {
   let res: Response | null = null;
   for (const url of await zipUrl(src)) {
     res = await fetch(url, { redirect: "follow", headers: UA });
-    if (res.status !== 404) break;
+    if (res.ok) break;
+    console.warn("zip download", res.status, url);
   }
   if (!res || res.status === 404 || res.status === 401 || res.status === 403) throw new FetchError("We couldn't find that repo. Check the link, and make sure it's public.");
   if (!res.ok || !res.body) throw new FetchError("The code host didn't send the code. Try again in a moment.");
