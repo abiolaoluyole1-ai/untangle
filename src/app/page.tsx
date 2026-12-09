@@ -102,6 +102,47 @@ export default async function Home() {
         </ol>
       </section>
 
+      <section id="report" className="mx-auto max-w-7xl px-5 lg:px-8 pt-28 scroll-mt-28">
+        <div className="grid lg:grid-cols-[1fr_1.05fr] gap-10 lg:gap-14 items-center">
+          <div>
+            <p className="label">The Untangle report</p>
+            <h2 className="h-display text-5xl sm:text-6xl mt-4">a health check you can hand to anyone<span className="sq" /></h2>
+            <p className="mt-5 text-lg text-soft leading-relaxed max-w-xl">Every map comes with a PDF report written in plain words: a health score, what to fix first and why, the core files, dead code and import loops. Useful for handing a project over, hiring a developer, or checking code before you buy or take it on.</p>
+            <ul className="mt-6 space-y-2.5 text-soft">
+              {["Works on private code too: drop a zip, it's read on your device", "No AI guesswork: the same code always gets the same result", "One tap from any map: Download report"].map((t) => (
+                <li key={t} className="flex gap-3"><span className="mt-2 w-2 h-2 rounded-full bg-cyan shrink-0" />{t}</li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a PDF download, not a page */}
+              <a href="/m/c6HDyxCOLv/report" download className="btn btn-dark">Download a sample report</a>
+              <Link href="/m/c6HDyxCOLv" className="btn btn-ghost">See its map</Link>
+            </div>
+          </div>
+          <div className="relative">
+            <div className="rounded-[36px] bg-white border border-line shadow-[0_50px_80px_-40px_rgba(14,26,36,.5)] overflow-hidden">
+              <div className="bg-ink text-white px-7 pt-7 pb-6 border-b-4 border-cyan">
+                <p className="font-extrabold text-xl tracking-[-0.04em]">untangle<span className="sq" /></p>
+                <p className="label !text-cyan mt-2">Code health report</p>
+              </div>
+              <div className="p-7">
+                <p className="font-extrabold text-2xl tracking-[-0.04em]">your-project</p><p className="text-sm text-muted mt-1">Example of a report&apos;s first page</p>
+                <div className="mt-5 rounded-full bg-depth text-white flex items-center gap-4 p-3 pr-6">
+                  <span className="grid place-items-center w-14 h-14 rounded-full bg-cyan text-ink text-2xl font-extrabold">B</span>
+                  <div><p className="font-extrabold text-lg leading-tight">82 / 100</p><p className="text-sm text-cyan">Healthy, with a few things worth tidying.</p></div>
+                </div>
+                <p className="mt-6 font-extrabold">What to fix first<span className="sq" /></p>
+                <ol className="mt-3 space-y-2.5 text-sm text-soft">
+                  {["Break the import loops", "Split the largest files", "Protect the core files with tests"].map((t, i) => (
+                    <li key={t} className="flex items-center gap-3"><span className={`grid place-items-center w-6 h-6 rounded-full text-xs font-bold ${i ? "bg-slate text-ink" : "bg-cyan text-ink"}`}>{i + 1}</span>{t}</li>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section id="how" className="mx-auto max-w-7xl px-5 lg:px-8 pt-28 scroll-mt-28">
         <div className="h-14 rounded-full bg-[linear-gradient(90deg,#05080b_0%,#0e1a24_35%,#00b4f0_72%,#ffffff_100%)] shadow-[0_24px_40px_-24px_rgba(5,8,11,.6)] grid place-items-center">
           <span className="label !text-white !tracking-[0.5em]">How it works</span>

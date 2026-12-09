@@ -2,7 +2,7 @@
 
 import "@xyflow/react/dist/style.css";
 import { Background, Controls, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, type Edge, type Node, type NodeProps } from "@xyflow/react";
-import { AlertTriangle, ArrowLeft, Check, ChevronRight, Copy, ExternalLink, FileCode2, Folder, FolderOpen, Layers, Network, Package, RefreshCcw, Search, Trash2, X, Zap } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, ChevronRight, Copy, ExternalLink, FileCode2, FileDown, Folder, FolderOpen, Layers, Network, Package, RefreshCcw, Search, Trash2, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { fmt, insights, type Insights } from "@/lib/insights";
@@ -148,6 +148,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
         <div className="flex flex-wrap gap-2">
           <button onClick={copy} className="btn btn-ghost btn-sm">{copied ? <Check size={15} className="text-green" /> : <Copy size={15} />} {copied ? "Link copied" : "Copy link"}</button>
           {srcLinks && <a href={srcLinks.web} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm"><ExternalLink size={15} /> {srcLinks.label}</a>}
+          <a href={`/m/${meta.id}/report`} className="btn btn-sm bg-cyan text-ink hover:bg-[#33c6f5] shadow-[0_10px_20px_-10px_rgba(0,180,240,.8)]"><FileDown size={15} /> Download report</a>
           <Link href="/" className="btn btn-dark btn-sm">Map another</Link>
         </div>
       </div>

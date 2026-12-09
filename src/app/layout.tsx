@@ -33,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link href="/" aria-label="Untangle home"><Logo /></Link>
             <nav className="flex items-center gap-1 text-sm font-semibold">
               <Link href="/#features" className="hidden md:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">What it shows</Link>
+              <Link href="/#report" className="hidden md:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">Report</Link>
               <Link href="/#how" className="hidden md:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">How it works</Link>
               <Link href="/#examples" className="hidden sm:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">Examples</Link>
               <Link href="/" className="btn btn-sm bg-white text-ink hover:bg-cyan ml-1">Map a repo</Link>
