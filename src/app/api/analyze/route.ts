@@ -8,8 +8,17 @@ import { statsOf } from "@/lib/insights";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+/** GET /api/analyze?repo=owner/repo, handy for links and quick checks. */
+export async function GET(req: Request) {
+  const repo = new URL(req.url).searchParams.get("repo") || "";
+  return run({ url: repo });
+}
+
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { url?: string; fresh?: boolean };
+  return run((await req.json().catch(() => ({}))) as { url?: string; fresh?: boolean });
+}
+
+async function run(body: { url?: string; fresh?: boolean }) {
   const r = parseRepo(String(body.url || ""));
   if (!r) return NextResponse.json({ error: "Paste a GitHub link like github.com/owner/repo." }, { status: 400 });
   const key = `${r.owner}/${r.repo}`;
