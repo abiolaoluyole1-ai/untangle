@@ -103,7 +103,8 @@ async function zipUrl(src: Source): Promise<string[]> {
     if (!ref) { const p = await getJson(`https://gitlab.com/api/v4/projects/${encodeURIComponent(src.path)}`); ref = (p?.default_branch as string) || null; }
     if (!ref) throw new FetchError("We couldn't find that GitLab project. Make sure it's public.");
     // the API archive works for public projects without a login; the web link is a fallback
-    return [`https://gitlab.com/api/v4/projects/${encodeURIComponent(src.path)}/repository/archive.zip?sha=${encodeURIComponent(ref)}`, `https://gitlab.com/${src.path}/-/archive/${encodeURIComponent(ref)}/${name}-${encodeURIComponent(ref)}.zip`];
+    const id = encodeURIComponent(src.path), r = encodeURIComponent(ref);
+    return [`https://gitlab.com/api/v4/projects/${id}/repository/archive.zip?sha=${r}`, `https://gitlab.com/api/v4/projects/${id}/repository/archive.tar.gz?sha=${r}`, `https://gitlab.com/${src.path}/-/archive/${r}/${name}-${r}.tar.gz`];
   }
   let ref = src.ref;
   if (!ref) { const p = await getJson(`https://api.bitbucket.org/2.0/repositories/${src.path}`); ref = ((p?.mainbranch as { name?: string })?.name) || null; }
@@ -112,11 +113,13 @@ async function zipUrl(src: Source): Promise<string[]> {
 }
 
 /** Downloads the code as one zip (no API keys or tokens needed for public code). */
-export async function downloadRepo(src: Source): Promise<Uint8Array> {
+export async function downloadRepo(src: Source): Promise<{ data: Uint8Array; tar: boolean }> {
   const tooBig = "That project is too big to map here (over 60 MB). Try a smaller one, or upload a zip of just the folder you care about.";
   let res: Response | null = null;
+  let tar = false;
   for (const url of await zipUrl(src)) {
-    res = await fetch(url, { redirect: "follow", headers: UA });
+    tar = url.includes(".tar.gz");
+    res = await fetch(url, { redirect: "follow", headers: { ...UA, accept: tar ? "application/gzip, */*" : "application/zip, */*" } });
     if (res.ok) break;
     console.warn("zip download", res.status, url);
   }
@@ -136,5 +139,5 @@ export async function downloadRepo(src: Source): Promise<Uint8Array> {
   const out = new Uint8Array(total);
   let off = 0;
   for (const c of chunks) { out.set(c, off); off += c.length; }
-  return out;
+  return { data: out, tar };
 }

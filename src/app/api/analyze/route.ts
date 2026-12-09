@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { analyze } from "@/lib/analyze";
-import { filesFromZip } from "@/lib/collect";
+import { filesFromTarGz, filesFromZip } from "@/lib/collect";
 import { recentByTitle, recentFor, saveMap } from "@/lib/db";
 import { downloadRepo, FetchError, resolveSource, webLinks } from "@/lib/github";
 import { statsOf } from "@/lib/insights";
@@ -30,8 +30,8 @@ async function run(body: { url?: string; fresh?: boolean }) {
       const cached = plain ? await recentFor(src.path) : await recentByTitle(title);
       if (cached) return NextResponse.json({ id: cached, cached: true });
     }
-    const zip = await downloadRepo(src);
-    const { files, truncated } = filesFromZip(zip, src.dir);
+    const dl = await downloadRepo(src);
+    const { files, truncated } = dl.tar ? filesFromTarGz(dl.data, src.dir) : filesFromZip(dl.data, src.dir);
     const graph = analyze(files, truncated);
     if (!graph.files.length) {
       const langs = Object.entries(graph.languages).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 2).join(" and ");

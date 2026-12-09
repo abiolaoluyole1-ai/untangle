@@ -1,4 +1,4 @@
-import { unzipSync } from "fflate";
+import { gunzipSync, unzipSync } from "fflate";
 import type { SourceFile } from "./types";
 
 /** Folders that are never the project's own code. */
@@ -24,22 +24,26 @@ function wanted(path: string): boolean {
   return MAP_EXT.test(name) || COUNT_EXT.test(name) || CONFIG.test(path);
 }
 
-/** Opens a zip and returns its text files, with GitHub's "repo-branch/" top folder removed. */
-export function filesFromZip(data: Uint8Array, subdir?: string | null): { files: SourceFile[]; truncated: boolean } {
-  let count = 0, total = 0, truncated = false;
+type Raw = Record<string, Uint8Array>;
+
+function makeFilter(subdir?: string | null) {
+  let count = 0, total = 0;
+  const state = { truncated: false };
   const sub = subdir ? subdir.replace(/^\/+|\/+$/g, "") + "/" : null;
-  const raw = unzipSync(data, {
-    filter: (f) => {
-      if (!wanted(f.name) || f.originalSize > LIMITS.fileBytes) return false;
-      // a monorepo package: keep only its folder (zips from code hosts have one top folder first)
-      if (sub && !f.name.split("/").slice(1).join("/").startsWith(sub)) return false;
-      if (count >= LIMITS.files || total + f.originalSize > LIMITS.totalBytes) { truncated = true; return false; }
-      count++; total += f.originalSize;
-      return true;
-    },
-  });
+  const keep = (name: string, size: number) => {
+    if (!wanted(name) || size > LIMITS.fileBytes) return false;
+    // a monorepo package: keep only its folder (archives from code hosts have one top folder first)
+    if (sub && !name.split("/").slice(1).join("/").startsWith(sub)) return false;
+    if (count >= LIMITS.files || total + size > LIMITS.totalBytes) { state.truncated = true; return false; }
+    count++; total += size;
+    return true;
+  };
+  return { keep, state, sub };
+}
+
+function finish(raw: Raw, sub: string | null): SourceFile[] {
   const names = Object.keys(raw);
-  // GitHub zips put everything inside one folder; drop it so paths start at the repo root
+  // code hosts put everything inside one folder; drop it so paths start at the repo root
   const first = names[0]?.split("/")[0];
   const strip = first && names.every((n) => n.startsWith(first + "/")) ? first.length + 1 : 0;
   const dec = new TextDecoder("utf-8", { fatal: false });
@@ -50,5 +54,38 @@ export function filesFromZip(data: Uint8Array, subdir?: string | null): { files:
     if (!path) continue;
     files.push({ path, text: dec.decode(raw[n]) });
   }
-  return { files, truncated };
+  return files;
+}
+
+/** Opens a zip and returns its text files, with the top folder removed. */
+export function filesFromZip(data: Uint8Array, subdir?: string | null): { files: SourceFile[]; truncated: boolean } {
+  const f = makeFilter(subdir);
+  const raw = unzipSync(data, { filter: (e) => f.keep(e.name, e.originalSize) });
+  return { files: finish(raw, f.sub), truncated: f.state.truncated };
+}
+
+/** Same for a .tar.gz (GitLab sometimes refuses zips). */
+export function filesFromTarGz(data: Uint8Array, subdir?: string | null): { files: SourceFile[]; truncated: boolean } {
+  const tar = gunzipSync(data);
+  const f = makeFilter(subdir);
+  const raw: Raw = {};
+  const str = (a: number, b: number) => { let e = a; while (e < b && tar[e] !== 0) e++; return new TextDecoder().decode(tar.subarray(a, e)); };
+  let off = 0, longName: string | null = null;
+  while (off + 512 <= tar.length) {
+    if (tar[off] === 0) break;
+    const size = parseInt(str(off + 124, off + 136).trim() || "0", 8) || 0;
+    const type = String.fromCharCode(tar[off + 156] || 48);
+    const prefix = str(off + 345, off + 500);
+    const name = longName ?? (prefix ? `${prefix}/${str(off, off + 100)}` : str(off, off + 100));
+    longName = null;
+    const body = off + 512;
+    if (type === "x" || type === "L") {
+      const text = new TextDecoder().decode(tar.subarray(body, body + size));
+      longName = type === "L" ? text.replace(/\0+$/, "") : (text.match(/\d+ path=([^\n]+)\n/)?.[1] ?? null);
+    } else if ((type === "0" || type === "\0") && f.keep(name, size)) {
+      raw[name] = tar.slice(body, body + size);
+    }
+    off = body + Math.ceil(size / 512) * 512;
+  }
+  return { files: finish(raw, f.sub), truncated: f.state.truncated };
 }
