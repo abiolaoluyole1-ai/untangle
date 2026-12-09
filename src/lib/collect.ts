@@ -15,7 +15,7 @@ const CONFIG = /(^|\/)(tsconfig[^/]*\.json|jsconfig\.json|package\.json)$/i;
 
 export const LIMITS = { files: 4000, fileBytes: 400_000, totalBytes: 45_000_000, zipBytes: 60_000_000 };
 
-function wanted(path: string): boolean {
+export function wanted(path: string): boolean {
   if (path.endsWith("/")) return false;
   const parts = path.split("/");
   for (let i = 0; i < parts.length - 1; i++) if (SKIP_DIRS.has(parts[i]) || parts[i].startsWith(".")) return false;

@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { analyze } from "@/lib/analyze";
 import { filesFromTarGz, filesFromZip } from "@/lib/collect";
 import { recentByTitle, recentFor, saveMap } from "@/lib/db";
-import { downloadRepo, FetchError, resolveSource, webLinks } from "@/lib/github";
+import { downloadRepo, FetchError, gitlabFiles, resolveSource, webLinks } from "@/lib/github";
 import { statsOf } from "@/lib/insights";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /** GET /api/analyze?repo=owner/repo, handy for links and quick checks. */
 export async function GET(req: Request) {
@@ -30,8 +30,13 @@ async function run(body: { url?: string; fresh?: boolean }) {
       const cached = plain ? await recentFor(src.path) : await recentByTitle(title);
       if (cached) return NextResponse.json({ id: cached, cached: true });
     }
-    const dl = await downloadRepo(src);
-    const { files, truncated } = dl.tar ? filesFromTarGz(dl.data, src.dir) : filesFromZip(dl.data, src.dir);
+    let got: { files: import("@/lib/types").SourceFile[]; truncated: boolean };
+    if (src.host === "gitlab") got = await gitlabFiles(src);
+    else {
+      const dl = await downloadRepo(src);
+      got = dl.tar ? filesFromTarGz(dl.data, src.dir) : filesFromZip(dl.data, src.dir);
+    }
+    const { files, truncated } = got;
     const graph = analyze(files, truncated);
     if (!graph.files.length) {
       const langs = Object.entries(graph.languages).sort((a, b) => b[1] - a[1]).map(([k]) => k).slice(0, 2).join(" and ");

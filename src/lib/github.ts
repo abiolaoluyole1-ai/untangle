@@ -1,5 +1,6 @@
 import "server-only";
-import { LIMITS } from "./collect";
+import { LIMITS, wanted } from "./collect";
+import type { SourceFile } from "./types";
 
 /** Where a project's code lives, worked out from whatever the visitor pasted. */
 export interface Source {
@@ -140,4 +141,65 @@ export async function downloadRepo(src: Source): Promise<{ data: Uint8Array; tar
   let off = 0;
   for (const c of chunks) { out.set(c, off); off += c.length; }
   return { data: out, tar };
+}
+
+/** GitLab refuses archive downloads from cloud servers, so read the file list and each file through its API instead. */
+export async function gitlabFiles(src: Source): Promise<{ files: SourceFile[]; truncated: boolean }> {
+  const id = encodeURIComponent(src.path);
+  const api = `https://gitlab.com/api/v4/projects/${id}`;
+  const get = async (url: string): Promise<Response> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(15000) }).catch(() => null);
+      if (r && r.status === 429 && attempt === 0) { await new Promise((ok) => setTimeout(ok, 1500)); continue; }
+      if (r) return r;
+    }
+    throw new FetchError("GitLab didn't answer. Try again in a moment.");
+  };
+  let ref = src.ref;
+  if (!ref) {
+    const p = await get(api);
+    if (!p.ok) throw new FetchError("We couldn't find that GitLab project. Check the link, and make sure it's public.");
+    ref = ((await p.json()) as { default_branch?: string }).default_branch || null;
+    if (!ref) throw new FetchError("That GitLab project looks empty.");
+  }
+  const sub = src.dir ? src.dir.replace(/^\/+|\/+$/g, "") + "/" : "";
+  // 1. list every file (the tree comes in pages of 100)
+  const paths: string[] = [];
+  let next: string | null = `${api}/repository/tree?recursive=true&per_page=100&ref=${encodeURIComponent(ref)}&pagination=keyset${sub ? `&path=${encodeURIComponent(sub.slice(0, -1))}` : ""}`;
+  let listed = 0, truncated = false;
+  while (next) {
+    const r = await get(next);
+    if (!r.ok) {
+      if (!listed) throw new FetchError("We couldn't read that GitLab project's files. Make sure it's public.");
+      truncated = true; break;
+    }
+    const items = (await r.json()) as { path: string; type: string }[];
+    listed += items.length;
+    for (const it of items) if (it.type === "blob" && wanted(it.path)) paths.push(it.path);
+    if (listed >= 6000) { truncated = true; break; }
+    const link = r.headers.get("link") || "";
+    const m = link.match(/<([^>]+)>;\s*rel="next"/);
+    if (m) next = m[1];
+    else { const page = r.headers.get("x-next-page"); next = page ? next.replace(/([?&])page=\d+/, "").concat(`&page=${page}`) : null; }
+  }
+  // 2. download the files we can map, 12 at a time, within the size limits
+  const keep = paths.slice(0, LIMITS.files);
+  if (paths.length > keep.length) truncated = true;
+  const files: SourceFile[] = [];
+  let total = 0, i = 0, stop = false;
+  const worker = async () => {
+    while (!stop && i < keep.length) {
+      const path = keep[i++];
+      const r = await get(`${api}/repository/files/${encodeURIComponent(path)}/raw?ref=${encodeURIComponent(ref!)}`).catch(() => null);
+      if (!r || !r.ok) continue;
+      const text = await r.text();
+      if (text.length > LIMITS.fileBytes) continue;
+      if (total + text.length > LIMITS.totalBytes) { stop = true; truncated = true; break; }
+      total += text.length;
+      files.push({ path: sub && path.startsWith(sub) ? path.slice(sub.length) : path, text });
+    }
+  };
+  await Promise.all(Array.from({ length: 12 }, worker));
+  if (!files.length) throw new FetchError("We couldn't download any files from that GitLab project.");
+  return { files, truncated };
 }
