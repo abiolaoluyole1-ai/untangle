@@ -10,6 +10,7 @@ const ENTRY = [
   /\.(vue|svelte)$/i,
 ];
 export const isEntry = (p: string) => ENTRY.some((r) => r.test(p));
+const TESTISH = /(^|\/)(tests?|__tests__|__mocks__|spec|specs|e2e|fixtures?|benchmarks?|examples?)\/|\.(test|spec|stories|bench)\.[a-z]+$|(^|\/)test_[^/]*\.py$/i;
 
 export interface Insights {
   inDeg: number[];
@@ -72,7 +73,8 @@ export function insights(g: Graph): Insights {
   const by = (score: (i: number) => number) => all.filter((i) => score(i) > 0).sort((a, b) => score(b) - score(a)).slice(0, 8);
   return {
     inDeg, outDeg, importsOf, usedBy, unused, cycles, inCycle,
-    core: by((i) => inDeg[i]),
+    // tests import lots of helpers, so leave them out of "core"
+    core: by((i) => (TESTISH.test(g.files[i].p) ? 0 : inDeg[i])),
     biggest: by((i) => g.files[i].n),
     busiest: by((i) => outDeg[i]),
     lines: g.files.reduce((s, f) => s + f.n, 0),
