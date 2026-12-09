@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import Logo from "@/components/Logo";
@@ -23,27 +22,28 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = { themeColor: "#05080b", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className="min-h-screen flex flex-col dots">
-        <header className="sticky top-0 z-40 border-b border-[#0f1b25] bg-[#05080b]/80 backdrop-blur-xl">
-          <div className="mx-auto max-w-7xl px-5 lg:px-8 h-16 flex items-center justify-between">
+    <html lang="en" className="scroll-smooth">
+      <body className="min-h-screen flex flex-col">
+        <header className="sticky top-3 z-40 px-3 sm:px-5">
+          <div className="mx-auto max-w-5xl flex items-center justify-between gap-3 rounded-full bg-[linear-gradient(120deg,#16202a_0%,#05080b_60%)] text-white pl-4 sm:pl-5 pr-2 h-14 shadow-[0_18px_36px_-18px_rgba(5,8,11,.7)] border border-white/10">
             <Link href="/" aria-label="Untangle home"><Logo /></Link>
-            <nav className="flex items-center gap-1 sm:gap-6 text-sm font-medium text-muted">
-              <Link href="/#how" className="hidden sm:inline hover:text-text">How it works</Link>
-              <Link href="/#examples" className="hidden sm:inline hover:text-text">Examples</Link>
-              <Link href="/" className="btn btn-ghost btn-sm">Map a repo</Link>
+            <nav className="flex items-center gap-1 text-sm font-semibold">
+              <Link href="/#features" className="hidden md:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">What it shows</Link>
+              <Link href="/#how" className="hidden md:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">How it works</Link>
+              <Link href="/#examples" className="hidden sm:inline rounded-full px-4 py-2 text-white/70 hover:text-white hover:bg-white/10">Examples</Link>
+              <Link href="/" className="btn btn-sm bg-white text-ink hover:bg-cyan ml-1">Map a repo</Link>
             </nav>
           </div>
         </header>
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-[#0f1b25] mt-10">
-          <div className="mx-auto max-w-7xl px-5 lg:px-8 py-10 flex flex-col sm:flex-row gap-4 sm:items-center justify-between text-sm text-muted">
-            <div className="flex items-center gap-3"><Logo /></div>
-            <p>Built by Abiola Oluyole · IBlox · Next.js, Supabase, React Flow</p>
+        <footer className="mt-16 border-t border-line/80">
+          <div className="mx-auto max-w-7xl px-5 lg:px-8 py-10 flex flex-col sm:flex-row gap-4 sm:items-center justify-between">
+            <Logo />
+            <p className="label !normal-case !tracking-normal !text-[13px]">Built by Abiola Oluyole · IBlox</p>
           </div>
         </footer>
       </body>

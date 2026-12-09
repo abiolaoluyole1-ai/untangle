@@ -1,4 +1,4 @@
-import { ArrowUpRight, FileArchive, GitBranch, Link2, Network, RefreshCcw, ScanSearch, Trash2, Zap } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import Mapper from "@/components/Mapper";
 import { latestPublic } from "@/lib/db";
@@ -7,137 +7,147 @@ import { fmt } from "@/lib/insights";
 export const revalidate = 60;
 export const metadata = { alternates: { canonical: "/" } };
 
-type N = { id: string; x: number; y: number; title: string; sub: string; tone?: "sel" | "dead" | "loop" };
-const W = 172, H = 52;
+/* ---------- hero illustration: a small map drawn with pills ---------- */
+type N = { id: string; x: number; y: number; w: number; title: string; tone?: "ink" | "cyan" | "dead" | "loop" };
+const H = 44;
 const nodes: N[] = [
-  { id: "routes", x: 20, y: 40, title: "routes/", sub: "12 files · 1.4k lines" },
-  { id: "mw", x: 20, y: 140, title: "middleware/", sub: "8 files · 640 lines" },
-  { id: "app", x: 20, y: 240, title: "app.js", sub: "imports 9 · 220 lines" },
-  { id: "cli", x: 20, y: 340, title: "cli.js", sub: "imports 3 · 90 lines" },
-  { id: "view", x: 366, y: 40, title: "view.js", sub: "used by 4 files" },
-  { id: "utils", x: 366, y: 160, title: "utils.js", sub: "used by 31 files", tone: "sel" },
-  { id: "router", x: 366, y: 260, title: "router.js", sub: "in a loop with app.js", tone: "loop" },
-  { id: "old", x: 366, y: 360, title: "old-router.js", sub: "not imported anywhere", tone: "dead" },
+  { id: "routes", x: 16, y: 30, w: 150, title: "routes/" },
+  { id: "mw", x: 16, y: 118, w: 170, title: "middleware/" },
+  { id: "app", x: 16, y: 206, w: 128, title: "app.js", tone: "ink" },
+  { id: "cli", x: 16, y: 294, w: 118, title: "cli.js" },
+  { id: "view", x: 356, y: 30, w: 132, title: "view.js" },
+  { id: "utils", x: 340, y: 130, w: 148, title: "utils.js", tone: "cyan" },
+  { id: "router", x: 330, y: 224, w: 158, title: "router.js", tone: "loop" },
+  { id: "old", x: 312, y: 318, w: 176, title: "old-router.js", tone: "dead" },
 ];
 const links: [string, string, boolean?][] = [["routes", "utils", true], ["mw", "utils", true], ["app", "utils", true], ["routes", "view"], ["app", "router"], ["cli", "router"], ["cli", "utils", true]];
 const at = (id: string) => nodes.find((n) => n.id === id)!;
-const curve = (a: N, b: N) => { const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, m = (x1 + x2) / 2; return `M${x1} ${y1} C ${m} ${y1}, ${m} ${y2}, ${x2} ${y2}`; };
+const curve = (a: N, b: N) => { const x1 = a.x + a.w, y1 = a.y + H / 2, x2 = b.x, y2 = b.y + H / 2, m = (x1 + x2) / 2; return `M${x1} ${y1} C ${m} ${y1}, ${m} ${y2}, ${x2} ${y2}`; };
 
 function HeroMap() {
   return (
-    <div className="relative card-hi dots p-3 sm:p-4">
-      <svg viewBox="0 0 560 420" className="w-full h-auto" role="img" aria-label="Example map: utils.js is used by most folders, old-router.js is not used anywhere">
+    <div className="relative rounded-[36px] bg-white border border-line shadow-[0_50px_80px_-40px_rgba(14,26,36,.5)] p-4 sm:p-6">
+      <div className="absolute inset-3 rounded-[28px] dots opacity-70" />
+      <svg viewBox="0 0 504 370" className="relative w-full h-auto" role="img" aria-label="Example map: utils.js is used by most of the project, old-router.js is not used anywhere">
         <defs>
-          <filter id="sh" x="-20%" y="-30%" width="140%" height="180%"><feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#000" floodOpacity=".7" /></filter>
-          <filter id="gl" x="-30%" y="-60%" width="160%" height="220%"><feDropShadow dx="0" dy="0" stdDeviation="7" floodColor="#00b4f0" floodOpacity=".45" /></filter>
+          <filter id="sh" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="8" stdDeviation="8" floodColor="#0e1a24" floodOpacity=".18" /></filter>
         </defs>
-        {links.map(([a, b, hot]) => <path key={a + b} d={curve(at(a), at(b))} fill="none" stroke={hot ? "#00b4f0" : "#2b4558"} strokeWidth={hot ? 2.2 : 1.6} opacity={hot ? 0.9 : 1} />)}
+        {links.map(([a, b, hot]) => <path key={a + b} d={curve(at(a), at(b))} fill="none" stroke={hot ? "#00b4f0" : "#c4d4de"} strokeWidth={hot ? 2.4 : 1.8} />)}
         {nodes.map((n) => {
-          const stroke = n.tone === "sel" ? "#00b4f0" : n.tone === "dead" ? "rgba(251,113,133,.7)" : n.tone === "loop" ? "rgba(251,191,36,.7)" : "#22394a";
-          const dot = n.tone === "sel" ? "#00b4f0" : n.tone === "dead" ? "#fb7185" : n.tone === "loop" ? "#fbbf24" : null;
+          const fill = n.tone === "ink" ? "#05080b" : n.tone === "cyan" ? "#00b4f0" : "#ffffff";
+          const text = n.tone === "ink" ? "#ffffff" : "#05080b";
+          const stroke = n.tone === "dead" ? "#e5484d" : n.tone === "loop" ? "#d98a00" : n.tone ? "none" : "#dde8ee";
+          const dot = n.tone === "dead" || n.tone === "loop";
           return (
-            <g key={n.id} filter={n.tone === "sel" ? "url(#gl)" : "url(#sh)"}>
-              <rect x={n.x} y={n.y} width={W} height={H} rx="11" fill="#0e1a24" stroke={stroke} strokeWidth={n.tone === "sel" ? 1.8 : 1.2} />
-              {dot && <circle cx={n.x + 15} cy={n.y + 19} r="3.5" fill={dot} />}
-              <text x={n.x + (dot ? 25 : 13)} y={n.y + 23} fill="#ffffff" fontSize="13" fontWeight="600" fontFamily="JetBrains Mono Variable, monospace">{n.title}</text>
-              <text x={n.x + 13} y={n.y + 41} fill="#7f93a6" fontSize="11.5" fontFamily="Inter Variable, sans-serif">{n.sub}</text>
+            <g key={n.id} filter="url(#sh)">
+              <rect x={n.x} y={n.y} width={n.w} height={H} rx={H / 2} fill={fill} stroke={stroke} strokeWidth="1.5" />
+              {dot && <circle cx={n.x + 20} cy={n.y + H / 2} r="4" fill={n.tone === "dead" ? "#e5484d" : "#d98a00"} />}
+              <text x={n.x + (dot ? 32 : 20)} y={n.y + 27} fill={text} fontSize="14" fontWeight="600" fontFamily="JetBrains Mono Variable, monospace">{n.title}</text>
             </g>
           );
         })}
       </svg>
+      <div className="relative mt-2 flex flex-wrap gap-x-4 gap-y-2 px-1">
+        <span className="label !text-[10.5px] flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-cyan" />used by most</span>
+        <span className="label !text-[10.5px] flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber" />in a loop</span>
+        <span className="label !text-[10.5px] flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-coral" />unused</span>
+      </div>
     </div>
   );
 }
 
-const FEATURES = [
-  { Icon: Zap, tone: "text-cyan bg-cyan/10", title: "Core files", body: "The files everything else leans on. Change these carefully, and read them first when you join a project." },
-  { Icon: Trash2, tone: "text-coral bg-coral/10", title: "Dead code", body: "Files that nothing imports, so you can review them and delete what's no longer used." },
-  { Icon: RefreshCcw, tone: "text-amber bg-amber/10", title: "Circular imports", body: "Files that depend on each other in a loop, a common cause of slow builds and strange bugs." },
-  { Icon: ScanSearch, tone: "text-soft bg-white/5", title: "Broken imports", body: "Imports that point at a file that doesn't exist, plus every outside package the project uses." },
+/* ---------- what you get: stacked pills, like the brand palette ---------- */
+const BANDS = [
+  { name: "Core files", tag: "Used by the most", body: "The files everything else leans on. Read these first, change them carefully.", cls: "bg-[linear-gradient(120deg,#151c22_0%,#05080b_70%)] text-white", sub: "text-white/60" },
+  { name: "Dead code", tag: "Nothing imports it", body: "Files no other file uses, so you can review them and clear them out.", cls: "bg-[linear-gradient(120deg,#1e3445_0%,#0e1a24_55%,#070d12_100%)] text-white", sub: "text-white/60" },
+  { name: "Import loops", tag: "Files in a circle", body: "Files that import each other round in a loop, a common cause of strange bugs.", cls: "bg-[linear-gradient(120deg,#4fd4ff_0%,#00b4f0_45%,#0093c8_100%)] text-ink", sub: "text-ink/70" },
+  { name: "Share a link", tag: "One link per map", body: "Every map gets its own link with a preview image, ready to send to your team.", cls: "bg-[linear-gradient(120deg,#ffffff_0%,#ffffff_55%,#e8f2f7_100%)] text-ink border border-line", sub: "text-muted" },
 ];
 
 const STEPS = [
-  { Icon: GitBranch, title: "Paste a link or drop a zip", body: "Any public GitHub repo, or a zip of your own project. Zips are read in your browser and never uploaded." },
-  { Icon: Network, title: "We trace every import", body: "Untangle reads each JavaScript, TypeScript and Python file and follows its import lines, including path aliases and monorepo packages." },
-  { Icon: Link2, title: "Explore and share", body: "Zoom through folders, tap any file to see what it uses and what uses it, then send the link to your team." },
+  { n: "01", title: "Paste or drop", body: "A public GitHub link, or a zip of your own project. Zips are read on your device and never uploaded." },
+  { n: "02", title: "We follow the imports", body: "Every JavaScript, TypeScript and Python file is read, and each import line becomes a line on the map. Path aliases and monorepos included." },
+  { n: "03", title: "Explore and share", body: "Open folders, tap a file to see what it uses and what uses it, then send the link to your team." },
 ];
 
 export default async function Home() {
   const recent = await latestPublic(6).catch(() => []);
   return (
     <>
-      <section className="relative overflow-hidden">
-        <div className="glow w-[900px] h-[700px] -top-60 right-[-200px]" />
-        <div className="relative mx-auto max-w-7xl px-5 lg:px-8 pt-12 pb-16 lg:pt-20 lg:pb-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-14 items-center">
+      <section className="mx-auto max-w-7xl px-5 lg:px-8 pt-10 lg:pt-14">
+        <div className="flex items-center justify-between label"><span>Untangle · code maps</span><span className="text-cyan-2">+ free, no sign-up</span></div>
+        <div className="mt-8 lg:mt-12 grid lg:grid-cols-[1.08fr_1fr] gap-12 lg:gap-16 items-center">
           <div className="rise">
-            <span className="inline-flex items-center gap-2 font-mono text-[13px] text-cyan border border-cyan/35 bg-cyan/[.08] rounded-full px-3 py-1.5"><span className="w-1.5 h-1.5 rounded-full bg-cyan" />Free · no sign-up · no AI guesswork</span>
-            <h1 className="h-display text-[2.7rem] sm:text-6xl lg:text-[4.3rem] mt-6">See how any codebase <span className="grad">fits together.</span></h1>
-            <p className="mt-5 text-lg lg:text-xl text-soft leading-relaxed max-w-xl">Paste a GitHub link or drop a zip. Untangle maps every file and import in seconds, then shows the files everything depends on, dead code and circular imports.</p>
-            <div className="mt-8 max-w-xl"><Mapper /></div>
+            <h1 className="h-display text-[3.4rem] sm:text-7xl lg:text-[6rem]">see how your code connects<span className="sq" /></h1>
+            <p className="mt-6 text-lg lg:text-xl text-soft leading-relaxed max-w-xl">Paste a GitHub link or drop a zip. Untangle draws a map of every file and import in seconds, then points out the files everything depends on, dead code and import loops.</p>
+            <div className="mt-9 max-w-xl"><Mapper /></div>
           </div>
-          <div className="rise [animation-delay:.1s]"><HeroMap /></div>
+          <div className="rise [animation-delay:.08s]"><HeroMap /></div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 lg:px-8">
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {FEATURES.map(({ Icon, tone, title, body }) => (
-            <div key={title} className="card p-6">
-              <span className={`grid place-items-center w-10 h-10 rounded-xl ${tone}`}><Icon size={19} /></span>
-              <h3 className="font-display font-bold text-lg mt-4">{title}</h3>
-              <p className="mt-2 text-[15px] text-muted leading-relaxed">{body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section id="how" className="mx-auto max-w-7xl px-5 lg:px-8 pt-24 scroll-mt-20">
-        <p className="eyebrow">How it works</p>
-        <h2 className="h-display text-3xl sm:text-5xl mt-3 max-w-2xl">From a link to a map in three steps</h2>
-        <ol className="mt-10 grid md:grid-cols-3 gap-4">
-          {STEPS.map(({ Icon, title, body }, i) => (
-            <li key={title} className="card p-6 relative overflow-hidden">
-              <span className="absolute right-5 top-3 font-display font-bold text-6xl text-white/[.04]">{i + 1}</span>
-              <Icon size={22} className="text-cyan" />
-              <h3 className="font-display font-bold text-xl mt-4">{title}</h3>
-              <p className="mt-2 text-muted leading-relaxed">{body}</p>
+      <section id="features" className="mx-auto max-w-5xl px-5 lg:px-8 pt-28 scroll-mt-28">
+        <p className="label">What the map shows you</p>
+        <h2 className="h-display text-5xl sm:text-6xl mt-4">four things, at a glance<span className="sq" /></h2>
+        <ol className="mt-12">
+          {BANDS.map((b, i) => (
+            <li key={b.name} className={`relative ${i ? "-mt-8 sm:-mt-10" : ""} rounded-[56px] sm:rounded-[999px] ${b.cls} shadow-[0_30px_50px_-28px_rgba(5,8,11,.65)] px-8 sm:px-14 pt-9 pb-16 sm:pt-11 sm:pb-20`} style={{ zIndex: i + 1 }}>
+              <div className="flex items-start justify-between gap-4">
+                <h3 className="text-3xl sm:text-5xl font-extrabold tracking-[-0.045em]">{b.name}</h3>
+                <span className={`hidden sm:inline label !text-[10.5px] text-right shrink-0 mt-2 ${b.sub}`}>{b.tag}</span>
+              </div>
+              <p className={`mt-2 max-w-md text-[15px] sm:text-base ${b.sub}`}>{b.body}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-5 text-sm text-muted flex items-start gap-2"><FileArchive size={16} className="shrink-0 mt-0.5" /> Maps JavaScript, TypeScript (including React, Vue and Svelte) and Python. Other languages are counted in the stats.</p>
       </section>
 
-      <section id="examples" className="mx-auto max-w-7xl px-5 lg:px-8 pt-24 scroll-mt-20">
-        <p className="eyebrow">Recently mapped</p>
-        <h2 className="h-display text-3xl sm:text-5xl mt-3">See a map without waiting</h2>
+      <section id="how" className="mx-auto max-w-7xl px-5 lg:px-8 pt-28 scroll-mt-28">
+        <div className="h-14 rounded-full bg-[linear-gradient(90deg,#05080b_0%,#0e1a24_35%,#00b4f0_72%,#ffffff_100%)] shadow-[0_24px_40px_-24px_rgba(5,8,11,.6)] grid place-items-center">
+          <span className="label !text-white !tracking-[0.5em]">How it works</span>
+        </div>
+        <ol className="mt-12 grid md:grid-cols-3 gap-10 md:gap-8">
+          {STEPS.map((s) => (
+            <li key={s.n}>
+              <span className="font-mono text-sm text-cyan-2">{s.n}</span>
+              <h3 className="mt-2 text-2xl lg:text-3xl font-extrabold tracking-[-0.04em]">{s.title}</h3>
+              <p className="mt-3 text-soft leading-relaxed">{s.body}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-10 text-sm text-muted">Maps JavaScript, TypeScript (React, Vue and Svelte too) and Python. Other languages are counted in the stats. No AI involved: it reads the code itself.</p>
+      </section>
+
+      <section id="examples" className="mx-auto max-w-5xl px-5 lg:px-8 pt-28 scroll-mt-28">
+        <p className="label">Examples</p>
+        <h2 className="h-display text-5xl sm:text-6xl mt-4">recently untangled<span className="sq" /></h2>
         {recent.length ? (
-          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <ul className="mt-10 space-y-3">
             {recent.map((m) => (
-              <Link key={m.id} href={`/m/${m.id}`} className="card p-5 group hover:border-cyan/50 transition-colors">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="font-mono font-semibold text-[15px] break-all">{m.title}</p>
-                  <ArrowUpRight size={18} className="text-muted group-hover:text-cyan shrink-0" />
-                </div>
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  {[["files", m.stats.files], ["imports", m.stats.edges], ["lines", m.stats.lines]].map(([k, v]) => (
-                    <div key={k as string} className="rounded-xl bg-slate border border-line py-2.5"><p className="font-display font-bold text-xl tnum">{fmt(v as number)}</p><p className="text-[11px] text-muted">{k}</p></div>
-                  ))}
-                </div>
-                {m.stats.top && <p className="mt-3 text-xs text-muted truncate">Core file: <span className="font-mono text-soft">{m.stats.top}</span></p>}
-              </Link>
+              <li key={m.id}>
+                <Link href={`/m/${m.id}`} className="group flex items-center gap-4 rounded-full bg-white border border-line pl-6 pr-2.5 py-2.5 shadow-[0_16px_30px_-22px_rgba(14,26,36,.5)] hover:border-ink transition-colors">
+                  <span className="font-mono font-semibold text-[15px] truncate flex-1 min-w-0">{m.title}</span>
+                  <span className="hidden sm:flex items-center gap-5 text-sm text-muted tnum">
+                    <span><b className="text-ink">{fmt(m.stats.files)}</b> files</span>
+                    <span><b className="text-ink">{fmt(m.stats.edges)}</b> imports</span>
+                    <span><b className="text-ink">{fmt(m.stats.lines)}</b> lines</span>
+                  </span>
+                  <span className="grid place-items-center w-10 h-10 rounded-full bg-ink text-white group-hover:bg-cyan group-hover:text-ink transition-colors shrink-0"><ArrowUpRight size={18} /></span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ul>
         ) : (
-          <p className="mt-6 text-muted">Tap one of the examples at the top to make the first map.</p>
+          <p className="mt-8 text-muted">Tap one of the examples at the top to make the first map.</p>
         )}
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 lg:px-8 pt-24">
-        <div className="card-hi relative overflow-hidden p-8 sm:p-12" style={{ background: "linear-gradient(135deg,#05080b 0%,#0e1a24 50%,#00506b 100%)" }}>
-          <div className="glow w-[600px] h-[400px] -right-40 -top-40" />
-          <h2 className="relative h-display text-3xl sm:text-5xl max-w-xl">Joining a new codebase on Monday?</h2>
-          <p className="relative mt-3 text-soft max-w-xl">Map it first. Five minutes with the map saves a day of clicking through folders.</p>
-          <div className="relative mt-7 max-w-xl"><Mapper compact /></div>
+      <section className="mx-auto max-w-7xl px-5 lg:px-8 pt-28">
+        <div className="rounded-[44px] bg-[linear-gradient(135deg,#0e1a24_0%,#05080b_60%)] text-white px-7 py-12 sm:px-14 sm:py-16 shadow-[0_50px_80px_-40px_rgba(5,8,11,.7)]">
+          <p className="label !text-white/60">Joining a new project?</p>
+          <h2 className="mt-4 text-4xl sm:text-6xl font-extrabold tracking-[-0.05em] leading-[.95] max-w-2xl">map it before you read it<span className="sq" /></h2>
+          <p className="mt-4 text-white/70 max-w-xl">Five minutes with the map saves a day of clicking through folders.</p>
+          <div className="mt-8 max-w-xl"><Mapper compact dark /></div>
         </div>
       </section>
     </>

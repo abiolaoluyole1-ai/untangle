@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const STEPS = ["Downloading the code from GitHub", "Opening every file", "Tracing the imports", "Finding dead code and loops", "Drawing your map"];
 const EXAMPLES = ["expressjs/express", "pmndrs/zustand", "pallets/flask", "vercel/swr"];
 
-export default function Mapper({ compact = false }: { compact?: boolean }) {
+export default function Mapper({ compact = false, dark = false }: { compact?: boolean; dark?: boolean }) {
   const router = useRouter();
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<null | "github" | "zip">(null);
@@ -72,19 +72,19 @@ export default function Mapper({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="w-full">
-      <form onSubmit={(e) => { e.preventDefault(); mapRepo(url); }} className="flex items-center gap-2 bg-panel border border-line rounded-2xl p-2 shadow-[0_20px_50px_-18px_rgba(0,0,0,.9),0_0_0_1px_rgba(0,180,240,.06)] focus-within:border-cyan/60">
-        <span className="hidden sm:inline pl-3 font-mono text-sm text-muted">github.com/</span>
+      <form onSubmit={(e) => { e.preventDefault(); mapRepo(url); }} className="flex items-center gap-2 bg-white border border-line rounded-full p-2 pl-3 shadow-[0_24px_48px_-24px_rgba(14,26,36,.45)] focus-within:border-ink">
+        <span className="hidden sm:inline pl-3 font-mono text-[15px] text-muted">github.com/</span>
         <label htmlFor="repo" className="sr-only">GitHub repo link</label>
         <input id="repo" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="owner/repo" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url"
-          className="input flex-1 min-w-0 px-3 sm:px-1 py-2 text-[15px]" disabled={!!busy} />
-        <button className="btn btn-cyan shrink-0" disabled={!!busy}>{busy === "github" ? <Loader2 size={18} className="spin" /> : <>Map it <ArrowRight size={17} /></>}</button>
+          className="input flex-1 min-w-0 px-3 sm:px-0.5 py-2 text-[16px]" disabled={!!busy} />
+        <button className="btn btn-dark shrink-0" disabled={!!busy}>{busy === "github" ? <Loader2 size={18} className="spin" /> : <>Map it <ArrowRight size={17} /></>}</button>
       </form>
 
       {busy ? (
-        <div className="mt-4 card p-4 rise" role="status" aria-live="polite">
+        <div className="mt-4 card !rounded-3xl p-5 rise" role="status" aria-live="polite">
           <ol className="space-y-1.5">
             {STEPS.map((s, i) => (busy === "zip" && i === 0 ? null : (
-              <li key={s} className={`flex items-center gap-2.5 text-sm ${i < step ? "text-soft" : i === step ? "text-text font-semibold" : "text-muted/60"}`}>
+              <li key={s} className={`flex items-center gap-2.5 text-sm ${i < step ? "text-soft" : i === step ? "text-ink font-semibold" : "text-muted/60"}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${i < step ? "bg-green" : i === step ? "bg-cyan" : "bg-line-2"}`} />{s}{i === step && <Loader2 size={13} className="spin text-cyan" />}
               </li>
             )))}
@@ -93,15 +93,15 @@ export default function Mapper({ compact = false }: { compact?: boolean }) {
         </div>
       ) : (
         <>
-          {error && <p role="alert" className="mt-3 text-sm text-coral">{error}</p>}
+          {error && <p role="alert" className={`mt-3 text-sm ${dark ? "text-[#ff9a9d]" : "text-coral"}`}>{error}</p>}
           {!compact && (
             <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">
-              <span className="font-mono text-xs">Try:</span>
+              <span className="label">Try</span>
               {EXAMPLES.map((e) => <button key={e} type="button" onClick={() => { setUrl(e); mapRepo(e); }} className="chip">{e}</button>)}
             </div>
           )}
-          <p className="mt-4 text-sm text-muted leading-relaxed">
-            <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1.5 font-semibold text-soft hover:text-cyan align-middle"><FileArchive size={16} /> Upload a .zip</button>{" "}
+          <p className={`mt-4 text-sm leading-relaxed ${dark ? "text-white/65" : "text-muted"}`}>
+            <button type="button" onClick={() => fileRef.current?.click()} className={`inline-flex items-center gap-1.5 font-semibold underline decoration-cyan decoration-2 underline-offset-4 align-middle ${dark ? "text-white" : "text-ink"}`}><FileArchive size={16} /> Upload a .zip</button>{" "}
             or drop one anywhere on this page. It&apos;s read in your browser, never uploaded.
           </p>
           <input ref={fileRef} type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) mapZip(f); e.target.value = ""; }} />
@@ -109,10 +109,10 @@ export default function Mapper({ compact = false }: { compact?: boolean }) {
       )}
 
       {dragging && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-[#05080b]/85 backdrop-blur-sm pointer-events-none">
-          <div className="card-hi px-10 py-12 text-center border-dashed !border-cyan/60">
+        <div className="fixed inset-0 z-50 grid place-items-center bg-white/85 backdrop-blur-sm pointer-events-none">
+          <div className="card-hi px-10 py-12 text-center border-dashed !border-2 !border-cyan">
             <FileArchive size={40} className="mx-auto text-cyan" />
-            <p className="mt-4 font-display text-2xl font-bold">Drop your .zip to map it</p>
+            <p className="mt-4 text-2xl font-extrabold tracking-tight">Drop your .zip to map it</p>
             <p className="mt-1 text-muted text-sm">It stays on your device. Only the map is saved.</p>
           </div>
         </div>

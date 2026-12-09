@@ -17,20 +17,24 @@ const LANG_COLORS: Record<string, string> = { TypeScript: "#3b82f6", JavaScript:
 type NodeData = VNode & { sub: string; state: "normal" | "hi" | "dim" | "sel"; vertical: boolean } & Record<string, unknown>;
 const Box = memo(function Box({ data }: NodeProps<Node<NodeData>>) {
   const d = data;
-  const Icon = d.kind === "folder" ? Folder : d.kind === "outside" ? (d.file === undefined ? FolderOpen : FileCode2) : FileCode2;
-  const ring = d.state === "sel" ? "border-cyan shadow-[0_0_0_3px_rgba(0,180,240,.18),0_14px_30px_-10px_rgba(0,180,240,.5)]"
-    : d.tone === "dead" ? "border-coral/60" : d.tone === "loop" ? "border-amber/60" : d.tone === "core" ? "border-cyan/45" : d.state === "hi" ? "border-cyan/60" : "border-line";
-  const bg = d.kind === "outside" ? "bg-[#0e141c] border-dashed" : "bg-slate";
+  const folder = d.kind === "folder";
+  const Icon = folder ? Folder : d.kind === "outside" ? (d.file === undefined ? FolderOpen : FileCode2) : FileCode2;
+  const sel = d.state === "sel";
+  const base = sel ? "bg-cyan text-ink border-cyan shadow-[0_16px_30px_-12px_rgba(0,180,240,.7)]"
+    : folder ? "bg-[linear-gradient(120deg,#1a2630_0%,#05080b_70%)] text-white border-transparent shadow-[0_14px_26px_-14px_rgba(5,8,11,.75)]"
+    : d.kind === "outside" ? "bg-slate text-ink border-dashed border-line-2"
+    : "bg-white text-ink shadow-[0_12px_24px_-16px_rgba(14,26,36,.55)] " + (d.tone === "dead" ? "border-coral/70" : d.tone === "loop" ? "border-amber/70" : d.tone === "core" ? "border-cyan" : d.state === "hi" ? "border-cyan/70" : "border-line");
+  const subColor = sel ? "text-ink/70" : folder ? "text-white/60" : "text-muted";
   return (
-    <div style={{ width: NODE_W, height: NODE_H }} className={`rounded-xl border ${bg} ${ring} px-3 py-2 shadow-[0_12px_24px_-10px_rgba(0,0,0,.85)] transition-opacity ${d.state === "dim" ? "opacity-30" : ""} cursor-pointer`}>
-      <Handle type="target" position={d.vertical ? Position.Top : Position.Left} className="!w-1.5 !h-1.5 !min-w-0 !border-0 !bg-line-2" />
+    <div style={{ width: NODE_W, height: NODE_H }} className={`rounded-[30px] border-[1.5px] ${base} pl-5 pr-4 flex flex-col justify-center transition-opacity ${d.state === "dim" ? "opacity-25" : ""} cursor-pointer`}>
+      <Handle type="target" position={d.vertical ? Position.Top : Position.Left} className="!w-1.5 !h-1.5 !min-w-0 !border-0 !bg-line-2 !opacity-0" />
       <div className="flex items-center gap-1.5 min-w-0">
-        {d.tone && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${d.tone === "dead" ? "bg-coral" : d.tone === "loop" ? "bg-amber" : "bg-cyan"}`} />}
-        <Icon size={13} className={`shrink-0 ${d.kind === "folder" ? "text-cyan" : "text-muted"}`} />
+        {d.tone && !sel && <span className={`w-2 h-2 rounded-full shrink-0 ${d.tone === "dead" ? "bg-coral" : d.tone === "loop" ? "bg-amber" : "bg-cyan"}`} />}
+        <Icon size={13} className={`shrink-0 ${folder ? "text-cyan" : sel ? "text-ink" : "text-muted"}`} />
         <span className="font-mono text-[12.5px] font-semibold truncate">{d.label}</span>
       </div>
-      <p className="mt-1 text-[11px] text-muted truncate">{d.sub}</p>
-      <Handle type="source" position={d.vertical ? Position.Bottom : Position.Right} className="!w-1.5 !h-1.5 !min-w-0 !border-0 !bg-line-2" />
+      <p className={`mt-0.5 text-[11px] truncate ${subColor}`}>{d.sub}</p>
+      <Handle type="source" position={d.vertical ? Position.Bottom : Position.Right} className="!w-1.5 !h-1.5 !min-w-0 !border-0 !bg-line-2 !opacity-0" />
     </div>
   );
 });
@@ -73,7 +77,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
   const maxW = Math.max(1, ...view.edges.map((e) => e.weight));
   const edges: Edge[] = useMemo(() => view.edges.map((e) => {
     const hot = selKey && (e.source === selKey || e.target === selKey);
-    const color = hot ? "#00b4f0" : selKey ? "#13222d" : "#2b4558";
+    const color = hot ? "#00b4f0" : selKey ? "#e6eef3" : "#b3c4cf";
     return {
       id: e.id, source: e.source, target: e.target, animated: !!hot, hidden: dense && !hot,
       style: { stroke: color, strokeWidth: hot ? 2.4 : 1.1 + (2.4 * Math.log1p(e.weight)) / Math.log1p(maxW) },
@@ -113,7 +117,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
   const langs = Object.entries(g.languages).sort((a, b) => b[1] - a[1]).slice(0, 5);
 
   const FileLink = ({ i, note }: { i: number; note?: string }) => (
-    <button onClick={() => focusFile(i)} className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-slate-2 group">
+    <button onClick={() => focusFile(i)} className="w-full text-left flex items-center gap-2 px-3 py-2 rounded-full hover:bg-slate group">
       <FileCode2 size={14} className="text-muted shrink-0" />
       <span className="font-mono text-[12.5px] truncate flex-1"><span className="text-muted">{dirOf(g.files[i].p) ? dirOf(g.files[i].p) + "/" : ""}</span>{g.files[i].p.split("/").pop()}</span>
       {note && <span className="text-[11px] text-muted shrink-0 tnum">{note}</span>}
@@ -136,20 +140,20 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
       {/* title row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="eyebrow flex items-center gap-2"><Network size={14} /> Code map</p>
-          <h1 className="mt-2 font-display font-bold text-2xl sm:text-4xl tracking-tight break-all">{meta.title}</h1>
+          <p className="label flex items-center gap-2"><Network size={14} className="text-cyan-2" /> Code map</p>
+          <h1 className="mt-2 font-extrabold text-[1.9rem] leading-[1.05] sm:text-5xl tracking-[-0.045em] [overflow-wrap:anywhere]">{meta.title.replace("/", "/\u200b")}</h1>
           <p className="mt-1.5 text-sm text-muted">{fmt(g.files.length)} files mapped · {fmt(g.edges.length)} imports · {fmt(langTotal)} lines{g.truncated ? " · very large repo, the biggest parts are shown" : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={copy} className="btn btn-ghost btn-sm">{copied ? <Check size={15} className="text-green" /> : <Copy size={15} />} {copied ? "Link copied" : "Copy link"}</button>
           {meta.repo && <a href={`https://github.com/${meta.repo}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm"><ExternalLink size={15} /> GitHub</a>}
-          <Link href="/" className="btn btn-cyan btn-sm">Map another</Link>
+          <Link href="/" className="btn btn-dark btn-sm">Map another</Link>
         </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-4">
         {/* map */}
-        <div className="card-hi overflow-hidden flex flex-col min-w-0">
+        <div className="card-hi !rounded-[32px] overflow-hidden flex flex-col min-w-0">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
             <nav aria-label="Folder" className="flex items-center gap-1 min-w-0 overflow-x-auto scroll-thin text-sm flex-1">
               {prefix && <button onClick={() => { setPrefix(dirOf(prefix)); setSelected(null); }} aria-label="Up one folder" className="grid place-items-center w-8 h-8 rounded-lg hover:bg-slate-2 shrink-0"><ArrowLeft size={16} /></button>}
@@ -161,18 +165,18 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
               ))}
             </nav>
             {canFlat && (
-              <div className="flex rounded-lg border border-line p-0.5 text-xs font-semibold shrink-0">
-                <button onClick={() => setFlat(false)} className={`px-2.5 py-1.5 rounded-md ${!flat ? "bg-slate-2 text-text" : "text-muted"}`}>Folders</button>
-                <button onClick={() => { setFlat(true); setPrefix(""); }} className={`px-2.5 py-1.5 rounded-md ${flat ? "bg-slate-2 text-text" : "text-muted"}`}>All files</button>
+              <div className="flex rounded-full border border-line bg-slate p-0.5 text-xs font-semibold shrink-0">
+                <button onClick={() => setFlat(false)} className={`px-3 py-1.5 rounded-full ${!flat ? "bg-ink text-white" : "text-muted"}`}>Folders</button>
+                <button onClick={() => { setFlat(true); setPrefix(""); }} className={`px-3 py-1.5 rounded-full ${flat ? "bg-ink text-white" : "text-muted"}`}>All files</button>
               </div>
             )}
             <div className="relative w-full sm:w-60 shrink-0">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <label htmlFor="find" className="sr-only">Find a file</label>
-              <input id="find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a file" className="w-full bg-panel border border-line rounded-lg pl-9 pr-8 py-2 text-sm font-mono outline-none focus:border-cyan/60" />
+              <input id="find" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a file" className="w-full bg-white border border-line rounded-full pl-9 pr-8 py-2 text-sm font-mono outline-none focus:border-ink" />
               {q && <button onClick={() => setQ("")} aria-label="Clear search" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted"><X size={15} /></button>}
               {results.length > 0 && (
-                <div className="absolute z-20 right-0 left-0 mt-1.5 card p-1 max-h-80 overflow-auto scroll-thin">
+                <div className="absolute z-20 right-0 left-0 mt-1.5 card !rounded-2xl p-1 max-h-80 overflow-auto scroll-thin">
                   {results.map(({ i }) => <div key={i} onClick={() => setQ("")}><FileLink i={i} note={`${ins.inDeg[i]} uses`} /></div>)}
                 </div>
               )}
@@ -184,30 +188,30 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
               <Background color="transparent" />
               <Controls showInteractive={false} position="bottom-right" />
             </ReactFlow>
-            <div className="absolute left-3 bottom-3 hidden sm:flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted bg-panel/90 border border-line rounded-lg px-2.5 py-1.5 max-w-[calc(100%-80px)]">
-              <span className="flex items-center gap-1.5"><Folder size={11} className="text-cyan" /> folder (tap to open)</span>
+            <div className="absolute left-3 bottom-3 hidden sm:flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted bg-white/90 border border-line rounded-full px-3.5 py-1.5 max-w-[calc(100%-80px)]">
+              <span className="flex items-center gap-1.5"><span className="w-3 h-2 rounded-full bg-ink" /> folder (tap to open)</span>
               <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-cyan" /> core</span>
               <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-coral" /> unused</span>
               <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-amber" /> loop</span>
               <span>arrows point to the file being used</span>
             </div>
-            {dense && !selKey && <p className="absolute left-1/2 -translate-x-1/2 top-3 text-xs font-semibold text-cyan bg-panel/95 border border-cyan/30 rounded-full px-3 py-1.5 shadow-[0_8px_20px_-8px_rgba(0,0,0,.9)] whitespace-nowrap">Busy folder: tap a file to see its lines</p>}
-            {view.hidden > 0 && <p className="absolute right-3 top-3 text-[11px] text-muted bg-panel/90 border border-line rounded-lg px-2.5 py-1.5">{view.hidden} quieter items hidden · use Find</p>}
+            {dense && !selKey && <p className="absolute left-1/2 -translate-x-1/2 top-3 text-xs font-semibold text-white bg-ink rounded-full px-4 py-2 shadow-[0_10px_20px_-10px_rgba(5,8,11,.7)] whitespace-nowrap">Busy folder: tap a file to see its lines</p>}
+            {view.hidden > 0 && <p className="absolute right-3 top-3 text-[11px] text-muted bg-white/90 border border-line rounded-full px-3.5 py-1.5">{view.hidden} quieter items hidden · use Find</p>}
           </div>
         </div>
 
         {/* side panel */}
-        <aside className="card flex flex-col min-w-0 lg:max-h-[calc(100vh-170px)] lg:sticky lg:top-20">
-          <div className="flex border-b border-line p-1.5 gap-1">
-            <button onClick={() => setTab("insights")} className={`flex-1 rounded-lg py-2 text-sm font-semibold ${tab === "insights" ? "bg-slate-2 text-text" : "text-muted"}`}>Insights</button>
-            <button onClick={() => setTab("file")} className={`flex-1 rounded-lg py-2 text-sm font-semibold ${tab === "file" ? "bg-slate-2 text-text" : "text-muted"}`}>{sel ? "File" : "File details"}</button>
+        <aside className="card !rounded-[28px] flex flex-col min-w-0 lg:max-h-[calc(100vh-170px)] lg:sticky lg:top-20">
+          <div className="flex m-2 p-1 gap-1 rounded-full bg-slate border border-line">
+            <button onClick={() => setTab("insights")} className={`flex-1 rounded-full py-2 text-sm font-semibold ${tab === "insights" ? "bg-ink text-white shadow" : "text-muted"}`}>Insights</button>
+            <button onClick={() => setTab("file")} className={`flex-1 rounded-full py-2 text-sm font-semibold ${tab === "file" ? "bg-ink text-white shadow" : "text-muted"}`}>{sel ? "File" : "File details"}</button>
           </div>
           <div className="overflow-auto scroll-thin p-3 pb-5">
             {tab === "insights" ? (
               <>
                 <div className="grid grid-cols-2 gap-2">
                   {[["Files", g.files.length], ["Imports", g.edges.length], ["Lines", langTotal], ["Packages", g.packages.length]].map(([k, v]) => (
-                    <div key={k as string} className="rounded-xl bg-slate border border-line px-3 py-2.5"><p className="font-display font-bold text-2xl tnum">{fmt(v as number)}</p><p className="text-xs text-muted">{k}</p></div>
+                    <div key={k as string} className="rounded-2xl bg-slate border border-line px-4 py-3"><p className="font-extrabold tracking-[-0.03em] text-2xl tnum">{fmt(v as number)}</p><p className="text-xs text-muted">{k}</p></div>
                   ))}
                 </div>
                 <div className="mt-4 px-1">
@@ -230,7 +234,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
 
                 <Section Icon={RefreshCcw} tone="bg-amber/10 text-amber" title="Circular imports" count={ins.cycles.length} hint="Files that import each other in a loop. Loops make code harder to change and can break builds.">
                   {ins.cycles.length ? ins.cycles.slice(0, 6).map((c, k) => (
-                    <div key={k} className="mb-2 rounded-lg border border-amber/20 bg-amber/[.04] p-1">
+                    <div key={k} className="mb-2 rounded-2xl border border-amber/30 bg-amber/[.06] p-1">
                       <p className="px-3 pt-1.5 text-[11px] font-semibold text-amber">Loop of {c.length} files</p>
                       {c.slice(0, 5).map((i) => <FileLink key={i} i={i} />)}
                       {c.length > 5 && <p className="px-3 pb-1.5 text-[11px] text-muted">and {c.length - 5} more</p>}
