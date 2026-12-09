@@ -65,7 +65,7 @@ const BANDS = [
 ];
 
 const STEPS = [
-  { n: "01", title: "Paste or drop", body: "A public GitHub link, or a zip of your own project. Zips are read on your device and never uploaded." },
+  { n: "01", title: "Paste or drop", body: "A public GitHub, GitLab or Bitbucket link, a package name from npm or PyPI (like express or flask), or a zip of your own project. Zips are read on your device and never uploaded." },
   { n: "02", title: "We follow the imports", body: "Every JavaScript, TypeScript and Python file is read, and each import line becomes a line on the map. Path aliases and monorepos included." },
   { n: "03", title: "Explore and share", body: "Open folders, tap a file to see what it uses and what uses it, then send the link to your team." },
 ];
@@ -79,7 +79,7 @@ export default async function Home() {
         <div className="mt-8 lg:mt-12 grid lg:grid-cols-[1.08fr_1fr] gap-12 lg:gap-16 items-center">
           <div className="rise">
             <h1 className="h-display text-[3.4rem] sm:text-7xl lg:text-[6rem]">see how your code connects<span className="sq" /></h1>
-            <p className="mt-6 text-lg lg:text-xl text-soft leading-relaxed max-w-xl">Paste a GitHub link or drop a zip. Untangle draws a map of every file and import in seconds, then points out the files everything depends on, dead code and import loops.</p>
+            <p className="mt-6 text-lg lg:text-xl text-soft leading-relaxed max-w-xl">Paste a GitHub, GitLab or Bitbucket link, type a package name, or drop a zip. Untangle draws a map of every file and import in seconds, then points out the files everything depends on, dead code and import loops.</p>
             <div className="mt-9 max-w-xl"><Mapper /></div>
           </div>
           <div className="rise [animation-delay:.08s]"><HeroMap /></div>

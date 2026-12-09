@@ -7,7 +7,7 @@ import Logo from "@/components/Logo";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://iblox-untangle.vercel.app";
 const TITLE = "Untangle: see how any codebase fits together";
-const DESC = "Paste a GitHub link or drop a zip and get an interactive map of every file and import in seconds. Find the files everything depends on, dead code and circular imports. Free, no sign-up.";
+const DESC = "Paste a GitHub, GitLab or Bitbucket link, a package name, or drop a zip, and get an interactive map of every file and import in seconds. Find the files everything depends on, dead code and circular imports. Free, no sign-up.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

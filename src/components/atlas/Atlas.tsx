@@ -134,6 +134,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
 
   const [showAllUnused, setShowAllUnused] = useState(false);
   const sel = selected !== null ? g.files[selected] : null;
+  const srcLinks = g.src ?? (meta.repo ? { web: `https://github.com/${meta.repo}`, blob: `https://github.com/${meta.repo}/blob/HEAD/`, label: "GitHub", via: null } : null);
 
   return (
     <div className="mx-auto max-w-[1600px] px-3 sm:px-5 lg:px-8 py-5 lg:py-7">
@@ -142,11 +143,11 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
         <div className="min-w-0">
           <p className="label flex items-center gap-2"><Network size={14} className="text-cyan-2" /> Code map</p>
           <h1 className="mt-2 font-extrabold text-[1.9rem] leading-[1.05] sm:text-5xl tracking-[-0.045em] [overflow-wrap:anywhere]">{meta.title.replace("/", "/\u200b")}</h1>
-          <p className="mt-1.5 text-sm text-muted">{fmt(g.files.length)} files mapped · {fmt(g.edges.length)} imports · {fmt(langTotal)} lines{g.truncated ? " · very large repo, the biggest parts are shown" : ""}</p>
+          <p className="mt-1.5 text-sm text-muted">{g.src?.via ? <>Found through the {g.src.via} · </> : null}{fmt(g.files.length)} files mapped · {fmt(g.edges.length)} imports · {fmt(langTotal)} lines{g.truncated ? " · very large repo, the biggest parts are shown" : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <button onClick={copy} className="btn btn-ghost btn-sm">{copied ? <Check size={15} className="text-green" /> : <Copy size={15} />} {copied ? "Link copied" : "Copy link"}</button>
-          {meta.repo && <a href={`https://github.com/${meta.repo}`} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm"><ExternalLink size={15} /> GitHub</a>}
+          {srcLinks && <a href={srcLinks.web} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm"><ExternalLink size={15} /> {srcLinks.label}</a>}
           <Link href="/" className="btn btn-dark btn-sm">Map another</Link>
         </div>
       </div>
@@ -157,7 +158,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
             <nav aria-label="Folder" className="flex items-center gap-1 min-w-0 overflow-x-auto scroll-thin text-sm flex-1">
               {prefix && <button onClick={() => { setPrefix(dirOf(prefix)); setSelected(null); }} aria-label="Up one folder" className="grid place-items-center w-8 h-8 rounded-lg hover:bg-slate-2 shrink-0"><ArrowLeft size={16} /></button>}
-              <button onClick={() => { setPrefix(""); setSelected(null); }} className={`font-mono px-2 py-1 rounded-md hover:bg-slate-2 shrink-0 ${!prefix ? "text-text font-semibold" : "text-muted"}`}>{meta.repo?.split("/")[1] || "project"}</button>
+              <button onClick={() => { setPrefix(""); setSelected(null); }} className={`font-mono px-2 py-1 rounded-md hover:bg-slate-2 shrink-0 ${!prefix ? "text-text font-semibold" : "text-muted"}`}>{(meta.title.split(" ")[0].split("/").pop() || "project")}</button>
               {crumbs.map((c) => (
                 <span key={c.path} className="flex items-center shrink-0"><ChevronRight size={14} className="text-line-2" />
                   <button onClick={() => { setPrefix(c.path); setSelected(null); }} className={`font-mono px-2 py-1 rounded-md hover:bg-slate-2 ${c.path === prefix ? "text-text font-semibold" : "text-muted"}`}>{c.label}</button>
@@ -272,7 +273,7 @@ function Explorer({ g, ins, meta }: { g: Graph; ins: Insights; meta: AtlasMeta }
                   {ins.unused.includes(selected) && <span className="chip !py-1 !border-coral/40 !text-coral"><Trash2 size={12} /> not imported</span>}
                   {ins.inCycle.has(selected) && <span className="chip !py-1 !border-amber/40 !text-amber"><RefreshCcw size={12} /> in a loop</span>}
                 </div>
-                {meta.repo && <a href={`https://github.com/${meta.repo}/blob/HEAD/${sel.p}`} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cyan hover:underline"><ExternalLink size={14} /> Open the code on GitHub</a>}
+                {srcLinks && <a href={srcLinks.blob + sel.p} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-cyan-2 hover:underline"><ExternalLink size={14} /> Open the code on {srcLinks.label}</a>}
                 <Section Icon={ArrowLeft} tone="bg-cyan/10 text-cyan" title="Used by" count={ins.usedBy[selected].length} hint="Files that import this one. If you change it, check these.">
                   {ins.usedBy[selected].length ? ins.usedBy[selected].slice(0, 40).map((i) => <FileLink key={i} i={i} />) : <p className="px-1 text-sm text-muted">Nothing imports this file.</p>}
                 </Section>

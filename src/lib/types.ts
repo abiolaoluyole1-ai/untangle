@@ -18,6 +18,8 @@ export interface Graph {
   /** lines of code per language, including languages we don't map yet */
   languages: Record<string, number>;
   truncated: boolean;
+  /** where the code lives, for "open the file" links (not set for uploads) */
+  src?: { web: string; blob: string; label: string; via: string | null };
 }
 
 export interface Stats {

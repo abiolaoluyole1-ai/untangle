@@ -1,32 +1,126 @@
 import "server-only";
 import { LIMITS } from "./collect";
 
-export interface RepoRef { owner: string; repo: string; ref: string | null }
-
-/** Accepts "owner/repo", github.com links (with /tree/branch), or .git URLs. */
-export function parseRepo(input: string): RepoRef | null {
-  const s = input.trim().replace(/^git@github\.com:/, "github.com/").replace(/\.git$/, "").replace(/\/+$/, "");
-  const m = s.match(/^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([A-Za-z0-9_.-]{1,100})\/([A-Za-z0-9_.-]{1,100})(?:\/tree\/([^?#]+))?(?:[?#].*)?$/);
-  if (!m || m[1] === "." || m[2] === ".") return null;
-  return { owner: m[1], repo: m[2], ref: m[3] ? decodeURIComponent(m[3]) : null };
+/** Where a project's code lives, worked out from whatever the visitor pasted. */
+export interface Source {
+  host: "github" | "gitlab" | "bitbucket";
+  /** owner/repo (GitLab can have nested groups: group/sub/repo) */
+  path: string;
+  ref: string | null;
+  /** only map this folder (monorepo packages found through npm) */
+  dir: string | null;
+  /** how we found it, shown on the map */
+  via: string | null;
 }
 
 export class FetchError extends Error {}
 
-/** Downloads a public repo as one zip (no GitHub API, so no token or rate limit to worry about). */
-export async function downloadRepo(r: RepoRef): Promise<Uint8Array> {
-  const headers = { "user-agent": "Untangle (iblox-untangle.vercel.app)" };
-  const refs = r.ref ? [encodeURIComponent(r.ref).replace(/%2F/g, "/")] : ["HEAD", "main", "master"];
+const UA = { "user-agent": "Untangle (iblox-untangle.vercel.app)" };
+const WEBSITE_HINT = "Paste a GitHub, GitLab or Bitbucket link, or a package name like express or flask. A website address can't be mapped, because live sites don't include their original code.";
+
+/** Reads a git URL in any of the shapes package registries use. */
+export function parseGitUrl(raw: string): Omit<Source, "via"> | null {
+  let s = raw.trim().replace(/^git\+/, "").replace(/^(git|ssh|https?):\/\//, "").replace(/^git@/, "").replace(/\.git$/, "").replace(/\/+$/, "");
+  s = s.replace(/^(github\.com|gitlab\.com|bitbucket\.org):/, "$1/").replace(/^www\./, "");
+  const short = s.match(/^(github|gitlab|bitbucket):(.+)$/);
+  if (short) s = `${short[1] === "bitbucket" ? "bitbucket.org" : short[1] + ".com"}/${short[2]}`;
+  const m = s.match(/^(github\.com|gitlab\.com|bitbucket\.org)\/(.+)$/);
+  if (!m) return null;
+  const host = m[1].startsWith("github") ? "github" : m[1].startsWith("gitlab") ? "gitlab" : "bitbucket";
+  let rest = m[2].split(/[?#]/)[0];
+  let ref: string | null = null, dir: string | null = null;
+  const tree = rest.match(/^(.+?)\/(?:-\/)?(?:tree|src)\/([^/]+)(?:\/(.+))?$/);
+  if (tree) { rest = tree[1]; ref = decodeURIComponent(tree[2]); dir = tree[3] ? decodeURIComponent(tree[3]) : null; }
+  const parts = rest.split("/").filter(Boolean);
+  if (host !== "gitlab" && parts.length > 2) parts.length = 2;
+  if (parts.length < 2 || parts.some((p) => !/^[A-Za-z0-9_.-]{1,100}$/.test(p) || p === "." || p === "..")) return null;
+  return { host, path: parts.join("/"), ref, dir };
+}
+
+async function getJson(url: string): Promise<Record<string, unknown> | null> {
+  try {
+    const r = await fetch(url, { headers: { ...UA, accept: "application/json" }, signal: AbortSignal.timeout(10000) });
+    return r.ok ? ((await r.json()) as Record<string, unknown>) : null;
+  } catch { return null; }
+}
+
+/** Looks a package name up on npm, then PyPI, and returns where its code lives. */
+async function fromPackage(name: string, only?: "npm" | "pypi"): Promise<Source> {
+  if (only !== "pypi") {
+    const npm = await getJson(`https://registry.npmjs.org/${encodeURIComponent(name).replace("%40", "@")}`);
+    if (npm) {
+      const repo = npm.repository as string | { url?: string; directory?: string } | undefined;
+      const url = typeof repo === "string" ? (repo.includes(":") || repo.includes(".") ? repo : `github:${repo}`) : repo?.url;
+      const found = url ? parseGitUrl(url) : null;
+      if (found) return { ...found, dir: (typeof repo === "object" && repo?.directory) || found.dir, via: `npm package “${name}”` };
+      if (only === "npm") throw new FetchError(`The npm package “${name}” doesn't say where its code lives.`);
+    }
+  }
+  if (only !== "npm") {
+    const py = await getJson(`https://pypi.org/pypi/${encodeURIComponent(name)}/json`);
+    const info = py?.info as { project_urls?: Record<string, string> | null; home_page?: string | null } | undefined;
+    if (info) {
+      const urls = Object.entries(info.project_urls || {});
+      const ranked = [...urls.filter(([k]) => /source|repo|code|github|gitlab/i.test(k)), ...urls, ["home", info.home_page || ""] as [string, string]];
+      for (const [, u] of ranked) { const f = u && parseGitUrl(u); if (f) return { ...f, via: `PyPI package “${name}”` }; }
+      throw new FetchError(`The Python package “${name}” doesn't link to its code.`);
+    }
+  }
+  throw new FetchError(`We couldn't find a package called “${name}” on npm or PyPI. Check the spelling, or paste the repo link instead.`);
+}
+
+/** Turns whatever was pasted into a code source. */
+export async function resolveSource(input: string): Promise<Source> {
+  const s = input.trim();
+  if (!s) throw new FetchError("Paste a GitHub link or a package name first.");
+  const forced = s.match(/^(npm|pypi|pip):\s*(.+)$/i);
+  if (forced) return fromPackage(forced[2].trim(), forced[1].toLowerCase() === "npm" ? "npm" : "pypi");
+  const git = parseGitUrl(s);
+  if (git) return { ...git, via: null };
+  if (/^@[\w.-]+\/[\w.-]+$/.test(s)) return fromPackage(s, "npm");
+  if (/^[\w.-]{1,100}\/[\w.-]{1,100}$/.test(s)) return { host: "github", path: s, ref: null, dir: null, via: null };
+  if (/^[A-Za-z0-9][\w.-]{0,100}$/.test(s) && !/\.(com|org|net|io|dev|app|ng|co|ai|xyz|site)$/i.test(s)) return fromPackage(s.toLowerCase());
+  throw new FetchError(WEBSITE_HINT);
+}
+
+/** Web links for the source, so the map can open files where they live. */
+export function webLinks(src: Source): { web: string; blob: string; label: string } {
+  const ref = src.ref || "HEAD";
+  const dir = src.dir ? `${src.dir.replace(/\/+$/, "")}/` : "";
+  if (src.host === "gitlab") return { web: `https://gitlab.com/${src.path}`, blob: `https://gitlab.com/${src.path}/-/blob/${ref}/${dir}`, label: "GitLab" };
+  if (src.host === "bitbucket") return { web: `https://bitbucket.org/${src.path}`, blob: `https://bitbucket.org/${src.path}/src/${ref}/${dir}`, label: "Bitbucket" };
+  return { web: `https://github.com/${src.path}`, blob: `https://github.com/${src.path}/blob/${ref}/${dir}`, label: "GitHub" };
+}
+
+async function zipUrl(src: Source): Promise<string[]> {
+  if (src.host === "github") {
+    const refs = src.ref ? [src.ref] : ["HEAD", "main", "master"];
+    return refs.map((r) => `https://github.com/${src.path}/archive/${encodeURIComponent(r).replace(/%2F/g, "/")}.zip`);
+  }
+  const name = src.path.split("/").pop()!;
+  if (src.host === "gitlab") {
+    let ref = src.ref;
+    if (!ref) { const p = await getJson(`https://gitlab.com/api/v4/projects/${encodeURIComponent(src.path)}`); ref = (p?.default_branch as string) || null; }
+    if (!ref) throw new FetchError("We couldn't find that GitLab project. Make sure it's public.");
+    return [`https://gitlab.com/${src.path}/-/archive/${encodeURIComponent(ref)}/${name}-${encodeURIComponent(ref)}.zip`];
+  }
+  let ref = src.ref;
+  if (!ref) { const p = await getJson(`https://api.bitbucket.org/2.0/repositories/${src.path}`); ref = ((p?.mainbranch as { name?: string })?.name) || null; }
+  if (!ref) throw new FetchError("We couldn't find that Bitbucket repo. Make sure it's public.");
+  return [`https://bitbucket.org/${src.path}/get/${encodeURIComponent(ref)}.zip`];
+}
+
+/** Downloads the code as one zip (no API keys or tokens needed for public code). */
+export async function downloadRepo(src: Source): Promise<Uint8Array> {
+  const tooBig = "That project is too big to map here (over 60 MB). Try a smaller one, or upload a zip of just the folder you care about.";
   let res: Response | null = null;
-  for (const ref of refs) {
-    // github.com/…/archive redirects to codeload with the right default branch
-    res = await fetch(`https://github.com/${r.owner}/${r.repo}/archive/${ref}.zip`, { redirect: "follow", headers });
+  for (const url of await zipUrl(src)) {
+    res = await fetch(url, { redirect: "follow", headers: UA });
     if (res.status !== 404) break;
   }
-  if (!res || res.status === 404) throw new FetchError("We couldn't find that repo. Check the link, and make sure the repo is public.");
-  if (!res.ok || !res.body) throw new FetchError("GitHub didn't send the code. Try again in a moment.");
-  const len = Number(res.headers.get("content-length") || 0);
-  if (len > LIMITS.zipBytes) throw new FetchError("That repo is too big to map here (over 60 MB). Try a smaller one, or upload a zip of just the folder you care about.");
+  if (!res || res.status === 404 || res.status === 401 || res.status === 403) throw new FetchError("We couldn't find that repo. Check the link, and make sure it's public.");
+  if (!res.ok || !res.body) throw new FetchError("The code host didn't send the code. Try again in a moment.");
+  if (Number(res.headers.get("content-length") || 0) > LIMITS.zipBytes) throw new FetchError(tooBig);
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -34,7 +128,7 @@ export async function downloadRepo(r: RepoRef): Promise<Uint8Array> {
     const { done, value } = await reader.read();
     if (done) break;
     total += value.length;
-    if (total > LIMITS.zipBytes) { await reader.cancel(); throw new FetchError("That repo is too big to map here (over 60 MB). Try a smaller one, or upload a zip of just the folder you care about."); }
+    if (total > LIMITS.zipBytes) { await reader.cancel(); throw new FetchError(tooBig); }
     chunks.push(value);
   }
   const out = new Uint8Array(total);

@@ -62,3 +62,11 @@ export async function latestPublic(limit = 6): Promise<MapSummary[]> {
   const seen = new Set<string>();
   return ((data as MapSummary[]) || []).filter((m) => (m.repo && !seen.has(m.repo) ? (seen.add(m.repo), true) : false)).slice(0, limit);
 }
+
+/** Same idea as recentFor, for GitLab, Bitbucket and package lookups (matched by title). */
+export async function recentByTitle(title: string): Promise<string | null> {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  if (MOCK) return mockAll().find((m) => m.title === title && m.created_at > since)?.id ?? null;
+  const { data } = await client().from("cm_maps").select("id").eq("title", title).eq("source", "github").gt("created_at", since).order("created_at", { ascending: false }).limit(1);
+  return data?.[0]?.id ?? null;
+}

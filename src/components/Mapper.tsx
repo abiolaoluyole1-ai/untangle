@@ -4,8 +4,8 @@ import { ArrowRight, FileArchive, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-const STEPS = ["Downloading the code from GitHub", "Opening every file", "Tracing the imports", "Finding dead code and loops", "Drawing your map"];
-const EXAMPLES = ["expressjs/express", "pmndrs/zustand", "pallets/flask", "vercel/swr"];
+const STEPS = ["Finding and downloading the code", "Opening every file", "Tracing the imports", "Finding dead code and loops", "Drawing your map"];
+const EXAMPLES = ["expressjs/express", "zustand", "flask", "vercel/swr"];
 
 export default function Mapper({ compact = false, dark = false }: { compact?: boolean; dark?: boolean }) {
   const router = useRouter();
@@ -26,7 +26,7 @@ export default function Mapper({ compact = false, dark = false }: { compact?: bo
   async function mapRepo(value: string) {
     if (busy) return;
     setError(null);
-    if (!value.trim()) { setError("Paste a GitHub link first, like github.com/expressjs/express."); return; }
+    if (!value.trim()) { setError("Paste a link or a package name first, like github.com/expressjs/express or flask."); return; }
     setBusy("github");
     try {
       const r = await fetch("/api/analyze", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url: value }) });
@@ -73,10 +73,9 @@ export default function Mapper({ compact = false, dark = false }: { compact?: bo
   return (
     <div className="w-full">
       <form onSubmit={(e) => { e.preventDefault(); mapRepo(url); }} className="flex items-center gap-2 bg-white border border-line rounded-full p-2 pl-3 shadow-[0_24px_48px_-24px_rgba(14,26,36,.45)] focus-within:border-ink">
-        <span className="hidden sm:inline pl-3 font-mono text-[15px] text-muted">github.com/</span>
-        <label htmlFor="repo" className="sr-only">GitHub repo link</label>
-        <input id="repo" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="owner/repo" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url"
-          className="input flex-1 min-w-0 px-3 sm:px-0.5 py-2 text-[16px]" disabled={!!busy} />
+        <label htmlFor="repo" className="sr-only">GitHub, GitLab or Bitbucket link, or a package name</label>
+        <input id="repo" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="GitHub link, owner/repo or a package name" autoCapitalize="none" autoCorrect="off" spellCheck={false} inputMode="url"
+          className="input flex-1 min-w-0 px-3 py-2 text-[15px] sm:text-[16px]" disabled={!!busy} />
         <button className="btn btn-dark shrink-0" disabled={!!busy}>{busy === "github" ? <Loader2 size={18} className="spin" /> : <>Map it <ArrowRight size={17} /></>}</button>
       </form>
 
